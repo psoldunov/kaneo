@@ -13,6 +13,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createId } from "@paralleldrive/cuid2";
 import { config } from "dotenv-mono";
 import { resolveFileSecret } from "../utils/file-secret";
+import { buildContentDisposition } from "../utils/content-disposition";
 import { describeStorageError } from "./describe-storage-error";
 import {
   headUploadedObject,
@@ -62,11 +63,15 @@ type TaskImageUploadContext = {
   surface: UploadSurface;
   filename: string;
   contentType: string;
+  // Keeps finalize-and-embed keys out of the ordinary finalize route.
+  embed?: boolean;
+  replacement?: { attachmentId: string; version: string };
 };
 
 type TaskImageUploadUrl = {
   key: string;
   uploadUrl: string;
+  expiresAt: string;
   headers: Record<string, string>;
 };
 
@@ -262,6 +267,7 @@ export function buildObjectKeyPrefix(
 ) {
   const surfaceFolder =
     context.surface === "comment" ? "comments" : "descriptions";
+  const { replacement } = context;
 
   return [
     "workspace",
@@ -270,7 +276,13 @@ export function buildObjectKeyPrefix(
     sanitizePathSegment(context.projectId),
     "task",
     sanitizePathSegment(context.taskId),
-    surfaceFolder,
+    ...(replacement
+      ? [
+          "replacements",
+          sanitizePathSegment(replacement.attachmentId),
+          sanitizePathSegment(replacement.version),
+        ]
+      : [surfaceFolder, ...(context.embed ? ["embed"] : [])]),
   ].join("/");
 }
 
@@ -371,6 +383,35 @@ export function validateProjectBackgroundUploadInput(
   }
 }
 
+// SigV4 dates have second precision. Temporary credentials may expire sooner.
+function signingWindow(ttlSeconds: number) {
+  const signingDate = new Date(Math.floor(Date.now() / 1000) * 1000);
+  return {
+    signingDate,
+    expiresAt: new Date(
+      signingDate.getTime() + ttlSeconds * 1000,
+    ).toISOString(),
+  };
+}
+
+export async function createPrivateObjectDownloadUrl(
+  key: string,
+  filename: string,
+) {
+  const config = getStorageConfig();
+  const { signingDate, expiresAt } = signingWindow(config.presignTtlSeconds);
+  const url = await getSignedUrl(
+    getClient(config),
+    new GetObjectCommand({
+      Bucket: config.bucket,
+      Key: key,
+      ResponseContentDisposition: buildContentDisposition(filename, false),
+    }),
+    { expiresIn: config.presignTtlSeconds, signingDate },
+  );
+  return { url, expiresAt };
+}
+
 export async function createTaskImageUploadUrl(
   context: TaskImageUploadContext & { size: number },
 ): Promise<TaskImageUploadUrl> {
@@ -387,14 +428,17 @@ export async function createTaskImageUploadUrl(
     ContentLength: context.size,
   });
 
+  const { signingDate, expiresAt } = signingWindow(config.presignTtlSeconds);
   const uploadUrl = await getSignedUrl(client, command, {
     expiresIn: config.presignTtlSeconds,
+    signingDate,
     signableHeaders: new Set(["content-length", "content-type"]),
   });
 
   return {
     key,
     uploadUrl,
+    expiresAt,
     headers: {
       // The browser supplies Content-Length from the File body. It is signed,
       // but must not be set by JS because it is a forbidden request header.
