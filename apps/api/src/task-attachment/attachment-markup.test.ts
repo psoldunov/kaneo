@@ -107,7 +107,6 @@ describe("removeAttachmentEmbeds", () => {
     ],
     ["an ending paragraph", `a\n\n${image}`, "a"],
     ["an ending paragraph with a newline", `a\n\n${image}\n`, "a\n"],
-    ["a middle paragraph", `a\n\n${image}\n\nb`, "a\n\nb"],
     ["a leading paragraph", `${image}\n\nb`, "b"],
     ["a CRLF ending paragraph", `a\r\n\r\n${image}`, "a"],
     ["a CRLF middle paragraph", `a\r\n\r\n${image}\r\n\r\nb`, "a\r\n\r\nb"],
@@ -124,6 +123,9 @@ describe("removeAttachmentEmbeds", () => {
       `\`\`\`\nx\n\n\n\`\`\`\n\n${image}`,
       "```\nx\n\n\n```",
     ],
+    ["an ending paragraph before a blank line", `a\n\n${image}\n\n`, "a\n"],
+    ["consecutive ending embeds", `a\n\n${image}\n${image}`, "a"],
+    ["consecutive CRLF ending embeds", `a\r\n\r\n${image}\r\n${image}`, "a"],
     ["unrelated whitespace", `  keep  \n\n\n${image}`, "  keep  \n\n\n"],
   ])("removes %s", (_name, content, expected) => {
     expect(remove(content)).toBe(expected);

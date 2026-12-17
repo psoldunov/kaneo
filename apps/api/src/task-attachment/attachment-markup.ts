@@ -195,7 +195,7 @@ const definitions = (content: string) =>
  *
  * @param head - Content before the removed lines.
  * @param tail - Content after them.
- * @param endsLine - Whether the removed lines ended in a newline.
+ * @param endsLine - Whether the original content ended in a newline.
  * @returns The two sides to join. Longer runs of blank lines before the end stay.
  */
 function dropSeparator(
@@ -203,9 +203,9 @@ function dropSeparator(
   tail: string,
   endsLine: boolean,
 ): [string, string] {
-  if (!tail) {
+  if (!tail.trim()) {
     const separator = /(\S[ \t]*)(\r?\n)[ \t]*\r?\n$/;
-    return [head.replace(separator, endsLine ? "$1$2" : "$1"), tail];
+    return [head.replace(separator, endsLine ? "$1$2" : "$1"), ""];
   }
   if (head && !/\n[ \t]*\r?\n$/.test(head)) return [head, tail];
   return [head, tail.replace(/^[ \t]*\r?\n/, "")];
@@ -253,12 +253,12 @@ export function removeAttachmentEmbeds(
       ? [[lineStart, newline === -1 ? content.length : newline + 1, true]]
       : group;
   });
-  // Last first, so earlier offsets stay valid and each cut sees what follows it.
+  const endsLine = content.endsWith("\n");
+  // Last first: each cut sees what follows it, and slice clamps a shortened range.
   const result = cuts.reduceRight((text, [start, end, alone]) => {
     const head = text.slice(0, start);
     const tail = text.slice(end);
     if (!alone) return head + tail;
-    const endsLine = text.slice(start, end).endsWith("\n");
     return dropSeparator(head, tail, endsLine).join("");
   }, content);
   // A cut can turn the rest of a line into a definition, which renders as nothing.
