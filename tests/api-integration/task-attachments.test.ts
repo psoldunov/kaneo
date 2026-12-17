@@ -344,7 +344,7 @@ describe("task attachment upload", () => {
     );
     for (const { attachment } of [image, file])
       expect((await fixture.remove(attachment.id)).status).toBe(200);
-    expect((await taskDescription(fixture.task.id))?.trim()).toBe(legacy);
+    expect(await taskDescription(fixture.task.id)).toBe(legacy);
   });
 
   it("returns the same result on retry without another HEAD, comment or re-add", async () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  appendEmbed,
   findAttachmentEmbeds,
   referencesAsset,
   removeAttachmentEmbeds,
@@ -59,13 +60,13 @@ describe("renderAttachmentEmbed for a legacy HTML description", () => {
     expect(embed).toMatch(
       /^<kaneo-attachment [^>]*[^/]>\n<\/kaneo-attachment>$/,
     );
-    expect(remove(`<p>x</p>\n\n${embed}`)).toBe("<p>x</p>\n\n");
+    expect(remove(`<p>x</p>\n\n${embed}`)).toBe("<p>x</p>");
   });
 });
 
 describe("removeAttachmentEmbeds", () => {
   it.each([
-    ["a Markdown image", `before\n\n${image}\n\nafter`, "before\n\n\nafter"],
+    ["a Markdown image", `before\n\n${image}\n\nafter`, "before\n\nafter"],
     ["a title", `x ![a](${url} "The \\"title\\"") y`, "x  y"],
     ["escaped alt text", `![a \\[1\\] \\\\](${url})`, ""],
     ["an angle URL", `![a](<${url}>)`, ""],
@@ -79,7 +80,7 @@ describe("removeAttachmentEmbeds", () => {
     [
       "an image whose alt text embeds it again",
       `a\n\n![outer ![inner](${url})](${url})\n\nb`,
-      "a\n\n\nb",
+      "a\n\nb",
     ],
     ["an HTML image", `<img src="${url}" alt="a &amp; b" width="10" />`, ""],
     ["an unclosed HTML image", `<img src="${url}">`, ""],
@@ -92,27 +93,54 @@ describe("removeAttachmentEmbeds", () => {
     ["inline CRLF", `one ${image} two\r\nthree`, "one  two\r\nthree"],
     ["a standalone CRLF line", `one\r\n${image}\r\ntwo`, "one\r\ntwo"],
     ["adjacent embeds", `one\n${image}${image}\ntwo`, "one\ntwo"],
-    ["repeated embeds", `${image}\nx ${image}\n${card}`, "x \n"],
+    ["repeated embeds", `${image}\nx ${image}\n${card}`, "x "],
     ["spaced embeds inline", `x ${image} ${image} y`, "x   y"],
     ["a list item", `- ${image}\n- keep`, "- \n- keep"],
     [
       "an embed beside an existing definition",
       `[r]: https://x.test\n\n${image}`,
-      "[r]: https://x.test\n\n",
+      "[r]: https://x.test",
     ],
     [
       "an embed before bracketed prose",
       `${image} [status]: pending review today`,
       " [status]: pending review today",
     ],
-    ["unrelated whitespace", `  keep  \n\n\n${image}`, "  keep  \n\n\n"],
+    ["an ending paragraph", `a\n\n${image}`, "a"],
+    ["an ending paragraph with a newline", `a\n\n${image}\n`, "a\n"],
+    ["a leading paragraph", `${image}\n\nb`, "b"],
+    ["a CRLF ending paragraph", `a\r\n\r\n${image}`, "a"],
+    ["a CRLF middle paragraph", `a\r\n\r\n${image}\r\n\r\nb`, "a\r\n\r\nb"],
+    ["a CRLF leading paragraph", `${image}\r\n\r\nb`, "b"],
+    ["two ending paragraphs", `a\n\n${image}\n\n${card}`, "a"],
+    ["an HTML image paragraph", `<p>a</p>\n\n<img src="${url}">`, "<p>a</p>"],
+    [
+      "a paired card paragraph",
+      `a\n\n<kaneo-attachment url="${url}">\n</kaneo-attachment>\n\nb`,
+      "a\n\nb",
+    ],
+    [
+      "a paragraph after a fence",
+      `\`\`\`\nx\n\n\n\`\`\`\n\n${image}`,
+      "```\nx\n\n\n```",
+    ],
+    ["an ending paragraph before a blank line", `a\n\n${image}\n\n`, "a\n"],
+    ["consecutive ending embeds", `a\n\n${image}\n${image}`, "a"],
+    ["consecutive CRLF ending embeds", `a\r\n\r\n${image}\r\n${image}`, "a"],
+    ["a long blank run before the end", `  keep  \n\n\n${image}`, "  keep  "],
+    ["a CRLF blank run", `a\r\n\r\n \t\r\n\r\n${image}\r\n`, "a\r\n"],
+    ["a non-breaking space paragraph", `a\n\n${image}\n\u00a0`, "a\n\n\u00a0"],
   ])("removes %s", (_name, content, expected) => {
     expect(remove(content)).toBe(expected);
   });
 
+  it("undoes an append to a description ending in a newline", () => {
+    expect(remove(appendEmbed("keep\n", image))).toBe("keep");
+  });
+
   it("leaves other assets, including ids sharing a prefix", () => {
     const other = `![b](${api}/asset/${id}4)\n![c](${api}/asset/zzz)`;
-    expect(remove(`${other}\n${image}`)).toBe(`${other}\n`);
+    expect(remove(`${other}\n${image}`)).toBe(other);
     expect(remove(other)).toBe(other);
   });
 

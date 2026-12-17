@@ -149,6 +149,7 @@ describe("presigned uploads against real local S3 storage", () => {
     expect(response.headers.get("content-disposition")).toBe(
       "attachment; filename=\"resume final.png\"; filename*=UTF-8''r%C3%A9sum%C3%A9%20final.png",
     );
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(Date.parse(download.expiresAt)).toBeGreaterThan(Date.now());
   });
   it.each([1, 13, 65, 4096])(

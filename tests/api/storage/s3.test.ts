@@ -17,6 +17,7 @@ import {
   buildProjectBackgroundObjectKey,
   buildProjectBackgroundObjectKeyPrefix,
   copyTaskAssetObject,
+  createPrivateObjectDownloadUrl,
   createProjectBackgroundUploadUrl,
   createTaskImageUploadUrl,
   getFileExtension,
@@ -54,6 +55,18 @@ describe("S3 helpers", () => {
     expect(
       new URL(upload.uploadUrl).searchParams.get("X-Amz-SignedHeaders"),
     ).toContain("content-length");
+  });
+  it("signs a no-store override into private download URLs", async () => {
+    process.env.S3_ENDPOINT = "https://storage.example.test";
+    process.env.S3_BUCKET = "kaneo";
+    process.env.S3_ACCESS_KEY_ID = "test-access-key";
+    process.env.S3_SECRET_ACCESS_KEY = "test-secret-key";
+
+    const { url } = await createPrivateObjectDownloadUrl("a.png", "a.png");
+
+    expect(new URL(url).searchParams.get("response-cache-control")).toBe(
+      "private, no-store",
+    );
   });
   it("validates project background type and size", () => {
     process.env.S3_MAX_IMAGE_UPLOAD_BYTES = "1048576";
