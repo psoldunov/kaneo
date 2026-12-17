@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vite-plus/test";
+import {
+  findAttachmentEmbeds,
+  removeAttachmentEmbeds,
+  renderAttachmentEmbed,
+} from "./attachment-markup";
+
+const api = "https://kaneo.example.test/api";
+const id = "abc123";
+const url = `${api}/asset/${id}`;
+const image = `![a](${url})`;
+const card = `<kaneo-attachment url="${url}" filename="a.pdf" mime-type="application/pdf" size="3" />`;
+
+const remove = (content: string) => removeAttachmentEmbeds(content, id, api);
+
+describe("renderAttachmentEmbed", () => {
+  it.each([
+    ["image", "shot [final]\\v_2.png"],
+    ["image", ".png"],
+    ["image", "a<b>`c`&d.png"],
+    ["attachment", 'quoted "name" <x> & co.pdf'],
+  ])("renders a %s named %s as a removable embed", (kind, filename) => {
+    const embed = renderAttachmentEmbed({
+      url,
+      filename,
+      mimeType: kind === "image" ? "image/png" : "application/pdf",
+      size: 3,
+      kind,
+    });
+    expect(findAttachmentEmbeds(embed, id, api)).toHaveLength(1);
+    expect(remove(embed)).toBe("");
+  });
+});
+
+describe("removeAttachmentEmbeds", () => {
+  it.each([
+    ["a Markdown image", `before\n\n${image}\n\nafter`, "before\n\n\nafter"],
+    ["a title", `x ![a](${url} "The \\"title\\"") y`, "x  y"],
+    ["escaped alt text", `![a \\[1\\] \\\\](${url})`, ""],
+    ["an angle URL", `![a](<${url}>)`, ""],
+    ["a root-relative URL", `![a](/api/asset/${id})`, ""],
+    [
+      "an embed saved under another origin",
+      `![a](http://192.168.1.5:1337/api/asset/${id})`,
+      "",
+    ],
+    [
+      "an image whose alt text embeds it again",
+      `a\n\n![outer ![inner](${url})](${url})\n\nb`,
+      "a\n\n\nb",
+    ],
+    ["an HTML image", `<img src="${url}" alt="a &amp; b" width="10" />`, ""],
+    ["an unclosed HTML image", `<img src="${url}">`, ""],
+    ["a file card", `text\n${card}\nmore`, "text\nmore"],
+    [
+      "a paired file card",
+      `<kaneo-attachment url="${url}"></kaneo-attachment>`,
+      "",
+    ],
+    ["inline CRLF", `one ${image} two\r\nthree`, "one  two\r\nthree"],
+    ["a standalone CRLF line", `one\r\n${image}\r\ntwo`, "one\r\ntwo"],
+    ["adjacent embeds", `one\n${image}${image}\ntwo`, "one\ntwo"],
+    ["repeated embeds", `${image}\nx ${image}\n${card}`, "x \n"],
+    ["spaced embeds inline", `x ${image} ${image} y`, "x   y"],
+    ["a list item", `- ${image}\n- keep`, "- \n- keep"],
+    ["unrelated whitespace", `  keep  \n\n\n${image}`, "  keep  \n\n\n"],
+  ])("removes %s", (_name, content, expected) => {
+    expect(remove(content)).toBe(expected);
+  });
+
+  it("leaves other assets, including ids sharing a prefix", () => {
+    const other = `![b](${api}/asset/${id}4)\n![c](${api}/asset/zzz)`;
+    expect(remove(`${other}\n${image}`)).toBe(`${other}\n`);
+    expect(remove(other)).toBe(other);
+  });
+
+  it.each([
+    ["an embed only inside another image's alt", `![x ![y](${url})](/x.png)`],
+    ["an encoded reference", `![a](/api/asset/%61bc123)`],
+    ["an encoded link beside an embed", `${image} [a](/api/asset/%61bc123)`],
+    ["a protocol-relative host", `![a](//evil.test/api/asset/${id})`],
+    ["a relative path", `![a](./api/asset/${id})`],
+    ["another path", `![a](${api}/x/api/asset/${id})`],
+    ["a plain link", `[a](${url})`],
+    ["a bare URL", url],
+    ["an image inside a link", `[${image}](${url})`],
+    ["a reference image", `![a][r]\n\n[r]: ${url}`],
+    ["a code span", `\`${image}\``],
+    ["a fence", `\`\`\`\n${image}\n\`\`\``],
+    ["an unclosed fence", `\`\`\`\n${image}`],
+    ["indented code", `    ${image}`],
+    ["a literal copy beside an embed", `\`${image}\` ${image}`],
+    ["a fenced copy beside a card", `${card}\n\n\`\`\`\n${card}\n\`\`\``],
+    ["a mixed link and embed", `${image} and ${url}`],
+    ["a code element", `<code>${image}</code>`],
+    ["a pre block", `<pre><img src="${url}"></pre>`],
+    ["an HTML comment", `<!-- <img src="${url}"> -->`],
+    ["a malformed tag", `<img src="${url}"`],
+    ["a reference in an alt", `<img src="/x.png" alt="${url}">`],
+    [
+      "a card span",
+      `<span data-type="attachment-card" data-url="${url}">x</span>`,
+    ],
+    [
+      "a card with content",
+      `<kaneo-attachment url="${url}">x</kaneo-attachment>`,
+    ],
+  ])("refuses %s", (_name, content) => {
+    expect(remove(content)).toBeNull();
+  });
+});

@@ -27,6 +27,7 @@ import project from "./project";
 import search from "./search";
 import slackIntegration from "./slack-integration";
 import task from "./task";
+import taskAttachment from "./task-attachment";
 import taskRelation from "./task-relation";
 import tangledIntegration from "./tangled-integration";
 import telegramIntegration from "./telegram-integration";
@@ -98,6 +99,7 @@ export function registerAuthenticatedRoutes(api: OpenAPIHono<ApiEnvironment>) {
     telegramIntegration,
   );
   const taskRelationApi = api.route("/task-relation", taskRelation);
+  const taskAttachmentApi = api.route("/task-attachment", taskAttachment);
   const externalLinkApi = api.route("/external-link", externalLink);
   const workflowRuleApi = api.route("/workflow-rule", workflowRule);
   const invitationApi = api.route("/invitation", invitation);
@@ -134,6 +136,7 @@ export function registerAuthenticatedRoutes(api: OpenAPIHono<ApiEnvironment>) {
     slackIntegrationApi,
     telegramIntegrationApi,
     taskRelationApi,
+    taskAttachmentApi,
     externalLinkApi,
     workflowRuleApi,
     invitationApi,
