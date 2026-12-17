@@ -1,6 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { activityTable, commentTable, taskTable } from "../../database/schema";
 import { referencesAsset } from "../attachment-markup";
+import { attachmentApiUrl } from "../serialize-attachment";
 import type { Transaction } from "./lock-task-attachment-scope";
 
 /**
@@ -16,7 +17,7 @@ export async function findAssetReferences(
   userId: string,
 ) {
   const references = (row: { content: string | null }) =>
-    referencesAsset(row.content ?? "", assetId);
+    referencesAsset(row.content ?? "", assetId, attachmentApiUrl());
   const [task] = await tx
     .select({ description: taskTable.description })
     .from(taskTable)

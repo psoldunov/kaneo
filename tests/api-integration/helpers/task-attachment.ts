@@ -226,15 +226,17 @@ export const leases = async () =>
 export const queued = async () =>
   (await db.query.storageCleanupTable.findMany()).map((row) => row.objectKey);
 
+export async function lockWaiters() {
+  const result = await db.execute(sql`
+    SELECT count(*)::int AS waiting FROM pg_stat_activity
+    WHERE datname = current_database() AND wait_event_type = 'Lock'
+  `);
+  return result.rows[0].waiting as number;
+}
+
 export async function waitForLockWaiters(count: number) {
-  await vi.waitFor(
-    async () => {
-      const result = await db.execute(sql`
-        SELECT count(*)::int AS waiting FROM pg_stat_activity
-        WHERE datname = current_database() AND wait_event_type = 'Lock'
-      `);
-      expect(result.rows[0].waiting).toBe(count);
-    },
-    { timeout: 5000, interval: 20 },
-  );
+  await vi.waitFor(async () => expect(await lockWaiters()).toBe(count), {
+    timeout: 5000,
+    interval: 20,
+  });
 }

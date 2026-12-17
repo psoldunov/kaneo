@@ -25,6 +25,7 @@ import {
   type AttachmentFixture,
   comments,
   leases,
+  lockWaiters,
   PNG,
   queued,
   stubStorageEnv,
@@ -150,20 +151,25 @@ describe("overlapping attachment writes", () => {
   it("prepares a replacement without locking any comment", async () => {
     const fixture = await attachmentFixture();
     const { attachment } = await fixture.attach();
+    let prepared: Promise<Response> | undefined;
+    let settled = false;
+    let waited = false;
     await db.transaction(async (tx) => {
       await tx.select().from(schema.activityTable).for("update");
-      const prepared = fixture.request(
-        "PUT",
-        `${fixture.base}/${attachment.id}/upload`,
-        PNG,
-      );
-      const blocked = () => "blocked";
-      expect(
-        await Promise.race([
-          prepared.then((response) => response.status),
-          waitForLockWaiters(1).then(blocked, blocked),
-        ]),
-      ).toBe(200);
+      prepared = fixture
+        .request("PUT", `${fixture.base}/${attachment.id}/upload`, PNG)
+        .finally(() => {
+          settled = true;
+        });
+      await vi.waitFor(async () => {
+        if (!settled) expect(await lockWaiters()).toBeGreaterThan(0);
+      });
+      waited = !settled;
+    });
+    const response = await prepared!;
+    expect({ waited, status: response.status }).toEqual({
+      waited: false,
+      status: 200,
     });
   });
 

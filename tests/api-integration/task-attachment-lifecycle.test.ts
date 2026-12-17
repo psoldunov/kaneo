@@ -315,6 +315,10 @@ describe("deleting a task attachment", () => {
       (url: string) => `![a](${url.replace("/api/asset/", "/api/%61sset/")})`,
     ],
     [
+      "a dot segment",
+      (url: string) => `![a](${url.replace("/api/asset/", "/api/./asset/")})`,
+    ],
+    [
       "an HTML entity",
       (url: string, id: string) =>
         `<img src="${url.replace(id, `&#${id.charCodeAt(0)};${id.slice(1)}`)}">`,

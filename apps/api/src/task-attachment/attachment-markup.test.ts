@@ -40,6 +40,7 @@ describe("removeAttachmentEmbeds", () => {
     ["escaped alt text", `![a \\[1\\] \\\\](${url})`, ""],
     ["an angle URL", `![a](<${url}>)`, ""],
     ["a root-relative URL", `![a](/api/asset/${id})`, ""],
+    ["a percent-encoded id", `![a](/api/asset/%61bc123)`, ""],
     [
       "an embed saved under another origin",
       `![a](http://192.168.1.5:1337/api/asset/${id})`,
@@ -77,7 +78,6 @@ describe("removeAttachmentEmbeds", () => {
 
   it.each([
     ["an embed only inside another image's alt", `![x ![y](${url})](/x.png)`],
-    ["an encoded reference", `![a](/api/asset/%61bc123)`],
     ["an entity-encoded destination", `![a](/api/asset/&#97;bc123)`],
     ["an encoded link beside an embed", `${image} [a](/api/asset/%61bc123)`],
     ["a protocol-relative host", `![a](//evil.test/api/asset/${id})`],
@@ -113,19 +113,32 @@ describe("removeAttachmentEmbeds", () => {
 });
 
 describe("referencesAsset", () => {
+  const references = (content: string) => referencesAsset(content, id, api);
+
   it.each([
     ["an encoded path", `[a](/api/%61sset/${id})`],
     ["an entity in an HTML attribute", `<img src="/api/asset/&#97;bc123">`],
     ["an entity in the path", `<img src="/api&sol;asset/${id}">`],
     ["an entity in a destination", `[a](/api/asset/&#x61;bc123)`],
     ["an unterminated reference", `<img src="/api/asset/&#97bc123">`],
+    ["backslashes in HTML", `<img src="\\api\\asset\\${id}">`],
+    ["backslashes in a destination", `![a](<\\api\\asset\\${id}>)`],
+    ["a dot segment before the id", `![a](/api/asset/./${id})`],
+    ["a dot segment in the path", `<img src="/api/./asset/${id}">`],
+    ["a newline inside src", `<img src="/api/as\nset/${id}">`],
+    ["a URL that cannot be parsed but names it", `<img src="http://[${id}">`],
   ])("sees %s", (_name, content) => {
-    expect(referencesAsset(content, id)).toBe(true);
+    expect(references(content)).toBe(true);
   });
 
-  it("ignores other assets and plain text", () => {
-    expect(referencesAsset(`![a](/api/asset/${id}4) ${id} &#97;`, id)).toBe(
-      false,
-    );
+  it.each([
+    ["plain text", `${id} &#97;`],
+    ["an id sharing a prefix", `![a](/api/asset/${id}4)`],
+    [
+      "another asset with an entity in its URL",
+      `![a](/api/asset/&#97;bc999) <img src="/api/asset/&#97;bc999">`,
+    ],
+  ])("ignores %s", (_name, content) => {
+    expect(references(content)).toBe(false);
   });
 });

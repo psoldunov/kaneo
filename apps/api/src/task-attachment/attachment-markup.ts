@@ -31,6 +31,21 @@ export function renderAttachmentEmbed(file: {
   return `![${alt}](${file.url})`;
 }
 
+/**
+ * Whether a URL reaches the asset, resolved as a browser does and decoded once
+ * as the route does. Undefined when it cannot be parsed.
+ */
+function opensAsset(url: string, assetId: string, apiBaseUrl: string) {
+  const base = new URL(apiBaseUrl);
+  const path = URL.parse(url, base)?.pathname;
+  if (path === undefined) return undefined;
+  // Any origin: saved embeds carry whichever address the uploader reached.
+  return [
+    `/api/asset/${assetId}`,
+    `${base.pathname}/asset/${assetId}`,
+  ].includes(tryDecodeURI(path));
+}
+
 function pointsAt(
   destination: string | undefined,
   assetId: string,
@@ -39,31 +54,35 @@ function pointsAt(
   // Relative paths resolve differently per page, so they are never certain.
   if (!destination || !/^(\/(?!\/)|https?:\/\/)/i.test(destination))
     return false;
-  const base = new URL(apiBaseUrl);
-  if (!URL.canParse(destination, base)) return false;
-  const url = new URL(destination, base);
-  // Any origin: saved embeds carry whichever address the uploader reached.
-  return [
-    `/api/asset/${assetId}`,
-    `${base.pathname}/asset/${assetId}`,
-  ].includes(url.pathname);
+  return opensAsset(destination, assetId, apiBaseUrl) === true;
 }
 
-/**
- * Whether any URL in the content can open the asset, with entities decoded as a
- * renderer does and paths as the route does. A numeric entity the parser leaves
- * undecoded counts, because a browser may still read it.
- */
-export function referencesAsset(content: string, assetId: string) {
-  const texts = [content];
-  new Parser({ onattribute: (_, value) => texts.push(value) }).end(
-    marked.parse(content, { async: false }),
-  );
-  const target = new RegExp(
-    `/api/asset/(?:${assetId}(?![a-z0-9])|[a-z0-9]*&#)`,
-    "i",
-  );
-  return texts.some((text) => target.test(tryDecodeURI(text)));
+/** Whether the content names the asset's path, or has any URL that opens it. */
+export function referencesAsset(
+  content: string,
+  assetId: string,
+  apiBaseUrl: string,
+) {
+  if (new RegExp(`/api/asset/${assetId}(?![a-z0-9])`, "i").test(content))
+    return true;
+  const urls: string[] = [];
+  marked.walkTokens(marked.lexer(content), (token) => {
+    // Attribute values come out entity-decoded. marked leaves hrefs encoded.
+    const html =
+      token.type === "html"
+        ? token.raw
+        : token.type === "link" || token.type === "image"
+          ? `<a href="${token.href.replaceAll('"', "&quot;")}">`
+          : "";
+    new Parser({ onattribute: (_, value) => urls.push(value) }).end(html);
+  });
+  return urls.some((value) => {
+    // Browsers read a numeric entity without its semicolon; htmlparser2 does not.
+    const url = value.replace(/&#(x[\da-f]+|\d+);?/gi, (_, code) =>
+      String.fromCharCode(Number(`0${code}`)),
+    );
+    return opensAsset(url, assetId, apiBaseUrl) ?? url.includes(assetId);
+  });
 }
 
 /** The source text of each real embed of the asset, with its occurrence count. */
@@ -200,5 +219,5 @@ export function removeAttachmentEmbeds(
     kept = end;
   }
   result += content.slice(kept);
-  return referencesAsset(result, assetId) ? null : result;
+  return referencesAsset(result, assetId, apiBaseUrl) ? null : result;
 }
