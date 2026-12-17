@@ -1,3 +1,4 @@
+import { tryDecodeURI } from "hono/utils/url";
 import { Parser } from "htmlparser2";
 import { marked, type Token } from "marked";
 
@@ -48,13 +49,22 @@ function pointsAt(
   ].includes(url.pathname);
 }
 
-/** The asset route decodes its path, so `%61` opens the same file as `a`. */
-export const referencesAsset = (content: string, assetId: string) =>
-  new RegExp(`/api/asset/${assetId}(?![a-z0-9])`, "i").test(
-    content.replace(/%([0-9a-f]{2})/gi, (_, hex) =>
-      String.fromCharCode(Number.parseInt(hex, 16)),
-    ),
+/**
+ * Whether any URL in the content can open the asset, with entities decoded as a
+ * renderer does and paths as the route does. A numeric entity the parser leaves
+ * undecoded counts, because a browser may still read it.
+ */
+export function referencesAsset(content: string, assetId: string) {
+  const texts = [content];
+  new Parser({ onattribute: (_, value) => texts.push(value) }).end(
+    marked.parse(content, { async: false }),
   );
+  const target = new RegExp(
+    `/api/asset/(?:${assetId}(?![a-z0-9])|[a-z0-9]*&#)`,
+    "i",
+  );
+  return texts.some((text) => target.test(tryDecodeURI(text)));
+}
 
 /** The source text of each real embed of the asset, with its occurrence count. */
 function embedSnippets(content: string, assetId: string, apiBaseUrl: string) {

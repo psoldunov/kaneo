@@ -304,17 +304,29 @@ describe("deleting a task attachment", () => {
     expect(await snapshot(fixture)).toEqual(before);
   });
 
-  it("sees a percent-encoded id as a reference to the file", async () => {
+  it.each([
+    [
+      "a percent-encoded id",
+      (url: string, id: string) =>
+        `![a](${url.replace(id, `%${id.charCodeAt(0).toString(16)}${id.slice(1)}`)})`,
+    ],
+    [
+      "a percent-encoded path",
+      (url: string) => `![a](${url.replace("/api/asset/", "/api/%61sset/")})`,
+    ],
+    [
+      "an HTML entity",
+      (url: string, id: string) =>
+        `<img src="${url.replace(id, `&#${id.charCodeAt(0)};${id.slice(1)}`)}">`,
+    ],
+  ])("sees %s as a reference to the file", async (_name, obfuscate) => {
     const fixture = await attachmentFixture();
     const { attachment } = await fixture.attach({ placement: "description" });
-    const code = attachment.id.charCodeAt(0).toString(16);
-    const encoded = attachment.url.replace(
-      attachment.id,
-      `%${code}${attachment.id.slice(1)}`,
+    const blocker = await addComment(
+      fixture,
+      obfuscate(attachment.url, attachment.id),
+      { userId: null },
     );
-    const blocker = await addComment(fixture, `![a](${encoded})`, {
-      userId: null,
-    });
     const before = await snapshot(fixture);
 
     const prepare = await fixture.request(

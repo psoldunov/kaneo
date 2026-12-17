@@ -147,6 +147,26 @@ describe("overlapping attachment writes", () => {
     expect(await queued()).toHaveLength(1);
   });
 
+  it("prepares a replacement without locking any comment", async () => {
+    const fixture = await attachmentFixture();
+    const { attachment } = await fixture.attach();
+    await db.transaction(async (tx) => {
+      await tx.select().from(schema.activityTable).for("update");
+      const prepared = fixture.request(
+        "PUT",
+        `${fixture.base}/${attachment.id}/upload`,
+        PNG,
+      );
+      const blocked = () => "blocked";
+      expect(
+        await Promise.race([
+          prepared.then((response) => response.status),
+          waitForLockWaiters(1).then(blocked, blocked),
+        ]),
+      ).toBe(200);
+    });
+  });
+
   it("does not delete the file a replacement wrote while it waited", async () => {
     const fixture = await attachmentFixture();
     const { attachment, key } = await fixture.attach();

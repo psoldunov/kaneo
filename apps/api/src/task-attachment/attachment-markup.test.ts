@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   findAttachmentEmbeds,
+  referencesAsset,
   removeAttachmentEmbeds,
   renderAttachmentEmbed,
 } from "./attachment-markup";
@@ -77,6 +78,7 @@ describe("removeAttachmentEmbeds", () => {
   it.each([
     ["an embed only inside another image's alt", `![x ![y](${url})](/x.png)`],
     ["an encoded reference", `![a](/api/asset/%61bc123)`],
+    ["an entity-encoded destination", `![a](/api/asset/&#97;bc123)`],
     ["an encoded link beside an embed", `${image} [a](/api/asset/%61bc123)`],
     ["a protocol-relative host", `![a](//evil.test/api/asset/${id})`],
     ["a relative path", `![a](./api/asset/${id})`],
@@ -107,5 +109,23 @@ describe("removeAttachmentEmbeds", () => {
     ],
   ])("refuses %s", (_name, content) => {
     expect(remove(content)).toBeNull();
+  });
+});
+
+describe("referencesAsset", () => {
+  it.each([
+    ["an encoded path", `[a](/api/%61sset/${id})`],
+    ["an entity in an HTML attribute", `<img src="/api/asset/&#97;bc123">`],
+    ["an entity in the path", `<img src="/api&sol;asset/${id}">`],
+    ["an entity in a destination", `[a](/api/asset/&#x61;bc123)`],
+    ["an unterminated reference", `<img src="/api/asset/&#97bc123">`],
+  ])("sees %s", (_name, content) => {
+    expect(referencesAsset(content, id)).toBe(true);
+  });
+
+  it("ignores other assets and plain text", () => {
+    expect(referencesAsset(`![a](/api/asset/${id}4) ${id} &#97;`, id)).toBe(
+      false,
+    );
   });
 });

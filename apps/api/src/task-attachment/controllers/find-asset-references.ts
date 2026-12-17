@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { activityTable, commentTable, taskTable } from "../../database/schema";
 import { referencesAsset } from "../attachment-markup";
 import type { Transaction } from "./lock-task-attachment-scope";
@@ -6,7 +6,8 @@ import type { Transaction } from "./lock-task-attachment-scope";
 /**
  * Every place in the owning task that references the asset. Only the caller's
  * own comments can be edited; the rest are reported by location and never read
- * back to the client. Matching rows are locked for the caller's transaction.
+ * back to the client. The caller's task lock holds off comment edits, which take
+ * the task FOR UPDATE, so no comment row is locked here.
  */
 export async function findAssetReferences(
   tx: Transaction,
@@ -14,8 +15,6 @@ export async function findAssetReferences(
   assetId: string,
   userId: string,
 ) {
-  // An encoded id would slip past a filter on the id, so match it in code.
-  const pattern = "%/api/asset/%";
   const references = (row: { content: string | null }) =>
     referencesAsset(row.content ?? "", assetId);
   const [task] = await tx
@@ -23,27 +22,16 @@ export async function findAssetReferences(
     .from(taskTable)
     .where(eq(taskTable.id, taskId));
   const description = task?.description ?? "";
+  // Every comment, because an encoded URL slips past any filter in SQL.
   const activities = await tx
     .select()
     .from(activityTable)
-    .where(
-      and(
-        eq(activityTable.taskId, taskId),
-        ilike(activityTable.content, pattern),
-      ),
-    )
-    .orderBy(asc(activityTable.createdAt), asc(activityTable.id))
-    .for("update");
+    .where(eq(activityTable.taskId, taskId))
+    .orderBy(asc(activityTable.createdAt), asc(activityTable.id));
   const legacy = await tx
     .select({ id: commentTable.id, content: commentTable.content })
     .from(commentTable)
-    .where(
-      and(
-        eq(commentTable.taskId, taskId),
-        ilike(commentTable.content, pattern),
-      ),
-    )
-    .for("update");
+    .where(eq(commentTable.taskId, taskId));
 
   const comments: { id: string; content: string }[] = [];
   const blocked: string[] = [];
