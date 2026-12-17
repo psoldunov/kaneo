@@ -330,6 +330,23 @@ describe("task attachment upload", () => {
     expect(events()).toEqual(["task.description_changed"]);
   });
 
+  it("appends HTML to a legacy HTML description, and removes it again", async () => {
+    const fixture = await attachmentFixture();
+    const legacy = "<p>Existing description</p>";
+    await db.update(schema.taskTable).set({ description: legacy });
+    const image = await fixture.attach({ placement: "description" });
+    const file = await fixture.attach({
+      file: PDF,
+      placement: "description",
+    });
+    expect(await taskDescription(fixture.task.id)).toBe(
+      `${legacy}\n\n<img src="${image.attachment.url}" alt="shot">\n\n<kaneo-attachment url="${file.attachment.url}" filename="report.pdf" mime-type="application/pdf" size="20">\n</kaneo-attachment>`,
+    );
+    for (const { attachment } of [image, file])
+      expect((await fixture.remove(attachment.id)).status).toBe(200);
+    expect((await taskDescription(fixture.task.id))?.trim()).toBe(legacy);
+  });
+
   it("returns the same result on retry without another HEAD, comment or re-add", async () => {
     const fixture = await attachmentFixture();
     const first = await fixture.attach({ text: "once" });

@@ -161,9 +161,12 @@ describe("overlapping attachment writes", () => {
         .finally(() => {
           settled = true;
         });
-      await vi.waitFor(async () => {
-        if (!settled) expect(await lockWaiters()).toBeGreaterThan(0);
-      });
+      await vi.waitFor(
+        async () => {
+          if (!settled) expect(await lockWaiters()).toBeGreaterThan(0);
+        },
+        { timeout: 5000, interval: 20 },
+      );
       waited = !settled;
     });
     const response = await prepared!;

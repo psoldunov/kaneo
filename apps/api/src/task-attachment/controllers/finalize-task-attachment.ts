@@ -10,6 +10,7 @@ import {
 } from "../../task/controllers/task-mutation-effects";
 import {
   findAttachmentEmbeds,
+  isLegacyHtml,
   renderAttachmentEmbed,
 } from "../attachment-markup";
 import { serializeAttachment } from "../serialize-attachment";
@@ -73,7 +74,7 @@ async function appendToDescription(
   tx: Transaction,
   { taskId, workspaceId }: AttachmentScope,
   userId: string,
-  embed: string,
+  embed: (asHtml: boolean) => string,
   isRendered: (content: string) => void,
 ): Promise<Written> {
   const [before] = await tx
@@ -81,9 +82,10 @@ async function appendToDescription(
     .from(taskTable)
     .where(eq(taskTable.id, taskId));
   if (!before) throw new HTTPException(404, { message: "Task not found" });
+  const added = embed(isLegacyHtml(before.description ?? ""));
   const description = before.description
-    ? `${before.description}\n\n${embed}`
-    : embed;
+    ? `${before.description}\n\n${added}`
+    : added;
   isRendered(description);
   const [after] = await tx
     .update(taskTable)
@@ -127,14 +129,16 @@ export async function finalizeTaskAttachment(
     surface: placement,
     embed: true,
     onInsert: (tx, inserted, scope) => {
-      const embed = renderAttachmentEmbed(
-        serializeAttachment(inserted, apiUrl),
-      );
+      const embed = (asHtml = false) =>
+        renderAttachmentEmbed({
+          ...serializeAttachment(inserted, apiUrl),
+          asHtml,
+        });
       const isRendered = (content: string) =>
         assertEmbedRenders(content, inserted.id, apiUrl);
       if (placement === "description")
         return appendToDescription(tx, scope, userId, embed, isRendered);
-      const content = [text?.trim(), embed].filter(Boolean).join("\n\n");
+      const content = [text?.trim(), embed()].filter(Boolean).join("\n\n");
       isRendered(content);
       return addEmbedComment(tx, scope, userId, content);
     },

@@ -33,6 +33,36 @@ describe("renderAttachmentEmbed", () => {
   });
 });
 
+describe("renderAttachmentEmbed for a legacy HTML description", () => {
+  const file = { url, mimeType: "image/png", size: 3 };
+
+  it("writes an image tag with escaped attributes", () => {
+    const embed = renderAttachmentEmbed({
+      ...file,
+      filename: 'a "b" & <c>.png',
+      kind: "image",
+      asHtml: true,
+    });
+    expect(embed).toBe(
+      `<img src="${url}" alt="a &quot;b&quot; &amp; &lt;c&gt;">`,
+    );
+    expect(remove(embed)).toBe("");
+  });
+
+  it("closes a file card, so that a later card does not nest inside it", () => {
+    const embed = renderAttachmentEmbed({
+      ...file,
+      filename: "a.pdf",
+      kind: "attachment",
+      asHtml: true,
+    });
+    expect(embed).toMatch(
+      /^<kaneo-attachment [^>]*[^/]>\n<\/kaneo-attachment>$/,
+    );
+    expect(remove(`<p>x</p>\n\n${embed}`)).toBe("<p>x</p>\n\n");
+  });
+});
+
 describe("removeAttachmentEmbeds", () => {
   it.each([
     ["a Markdown image", `before\n\n${image}\n\nafter`, "before\n\n\nafter"],
@@ -65,6 +95,11 @@ describe("removeAttachmentEmbeds", () => {
     ["repeated embeds", `${image}\nx ${image}\n${card}`, "x \n"],
     ["spaced embeds inline", `x ${image} ${image} y`, "x   y"],
     ["a list item", `- ${image}\n- keep`, "- \n- keep"],
+    [
+      "an embed beside an existing definition",
+      `[r]: https://x.test\n\n${image}`,
+      "[r]: https://x.test\n\n",
+    ],
     ["unrelated whitespace", `  keep  \n\n\n${image}`, "  keep  \n\n\n"],
   ])("removes %s", (_name, content, expected) => {
     expect(remove(content)).toBe(expected);
@@ -107,6 +142,11 @@ describe("removeAttachmentEmbeds", () => {
       "a card with content",
       `<kaneo-attachment url="${url}">x</kaneo-attachment>`,
     ],
+    [
+      "text that would become a link definition",
+      `${image} [status]: pending\n\nSee [status].`,
+    ],
+    ["a quoted line that would become one", `> ${image} [status]: pending`],
   ])("refuses %s", (_name, content) => {
     expect(remove(content)).toBeNull();
   });

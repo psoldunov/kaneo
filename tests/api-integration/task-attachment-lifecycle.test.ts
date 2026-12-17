@@ -396,6 +396,18 @@ describe("deleting a task attachment", () => {
     expect((await comments())[0].content).toBe(`![shot](${url})`);
   });
 
+  it("changes nothing when the cut would turn text into a link definition", async () => {
+    const fixture = await attachmentFixture();
+    const { attachment } = await fixture.attach();
+    await setDescription(
+      fixture,
+      `![x](${attachment.url}) [status]: pending\n\nSee [status].`,
+    );
+    const before = await snapshot(fixture);
+    expect((await fixture.remove(attachment.id)).status).toBe(409);
+    expect(await snapshot(fixture)).toEqual(before);
+  });
+
   it("ignores and leaves links held by another task", async () => {
     const fixture = await attachmentFixture();
     const { attachment } = await fixture.attach();

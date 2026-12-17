@@ -13,6 +13,10 @@ const escapeHtml = (value: string) =>
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
 
+// The test in apps/mobile/src/lib/legacy-html.ts: editors read such text as HTML.
+export const isLegacyHtml = (text: string) =>
+  /^\s*<(p|h[1-6]|ul|ol|blockquote|pre|div|table)\b/i.test(text);
+
 // Emits the same forms as the editor and the CLI.
 export function renderAttachmentEmbed(file: {
   url: string;
@@ -20,15 +24,20 @@ export function renderAttachmentEmbed(file: {
   mimeType: string;
   size: number;
   kind: string;
+  asHtml?: boolean;
 }) {
-  if (file.kind !== "image")
-    return `<kaneo-attachment url="${escapeHtml(file.url)}" filename="${escapeHtml(file.filename)}" mime-type="${escapeHtml(file.mimeType)}" size="${file.size}" />`;
+  if (file.kind !== "image") {
+    const card = `<kaneo-attachment url="${escapeHtml(file.url)}" filename="${escapeHtml(file.filename)}" mime-type="${escapeHtml(file.mimeType)}" size="${file.size}"`;
+    // HTML parsers ignore "/>", so a later card would nest inside this one.
+    return file.asHtml ? `${card}>\n</kaneo-attachment>` : `${card} />`;
+  }
   const alt = file.filename
     .replace(/\.[^/.]+$/, "")
     .replace(/[-_]+/g, " ")
-    .trim()
-    .replace(/[\\[\]]/g, (character) => `\\${character}`);
-  return `![${alt}](${file.url})`;
+    .trim();
+  if (file.asHtml)
+    return `<img src="${escapeHtml(file.url)}" alt="${escapeHtml(alt)}">`;
+  return `![${alt.replace(/[\\[\]]/g, (character) => `\\${character}`)}](${file.url})`;
 }
 
 /**
@@ -178,6 +187,11 @@ export function findAttachmentEmbeds(
   return spans.sort(([left], [right]) => left - right);
 }
 
+// Lines that start like `[label]:`, also inside quotes and lists.
+const countDefinitions = (content: string) =>
+  content.match(/^(?:[ \t]*(?:>|[-+*]|\d+[.)]))* {0,3}\[(?:\\.|[^\]\\])+\]:/gm)
+    ?.length ?? 0;
+
 /** Removes every embed of the asset and leaves all other bytes alone. */
 export function removeAttachmentEmbeds(
   content: string,
@@ -219,5 +233,9 @@ export function removeAttachmentEmbeds(
     kept = end;
   }
   result += content.slice(kept);
-  return referencesAsset(result, assetId, apiBaseUrl) ? null : result;
+  // A cut can turn the rest of a line into a definition, which renders as nothing.
+  return countDefinitions(result) > countDefinitions(content) ||
+    referencesAsset(result, assetId, apiBaseUrl)
+    ? null
+    : result;
 }
