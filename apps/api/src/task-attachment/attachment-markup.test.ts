@@ -100,6 +100,11 @@ describe("removeAttachmentEmbeds", () => {
       `[r]: https://x.test\n\n${image}`,
       "[r]: https://x.test\n\n",
     ],
+    [
+      "an embed before bracketed prose",
+      `${image} [status]: pending review today`,
+      " [status]: pending review today",
+    ],
     ["unrelated whitespace", `  keep  \n\n\n${image}`, "  keep  \n\n\n"],
   ])("removes %s", (_name, content, expected) => {
     expect(remove(content)).toBe(expected);
@@ -147,6 +152,14 @@ describe("removeAttachmentEmbeds", () => {
       `${image} [status]: pending\n\nSee [status].`,
     ],
     ["a quoted line that would become one", `> ${image} [status]: pending`],
+    [
+      "a next line that would become one",
+      `${image}\n[status]: pending\n\nSee [status].`,
+    ],
+    [
+      "a line that would take over a definition",
+      `${image}\n[status]: pending\n\n[status]: https://x.test`,
+    ],
   ])("refuses %s", (_name, content) => {
     expect(remove(content)).toBeNull();
   });

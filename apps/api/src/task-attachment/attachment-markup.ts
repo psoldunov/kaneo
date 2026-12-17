@@ -187,10 +187,8 @@ export function findAttachmentEmbeds(
   return spans.sort(([left], [right]) => left - right);
 }
 
-// Lines that start like `[label]:`, also inside quotes and lists.
-const countDefinitions = (content: string) =>
-  content.match(/^(?:[ \t]*(?:>|[-+*]|\d+[.)]))* {0,3}\[(?:\\.|[^\]\\])+\]:/gm)
-    ?.length ?? 0;
+const definitions = (content: string) =>
+  JSON.stringify(marked.lexer(content).links);
 
 /** Removes every embed of the asset and leaves all other bytes alone. */
 export function removeAttachmentEmbeds(
@@ -234,7 +232,7 @@ export function removeAttachmentEmbeds(
   }
   result += content.slice(kept);
   // A cut can turn the rest of a line into a definition, which renders as nothing.
-  return countDefinitions(result) > countDefinitions(content) ||
+  return definitions(result) !== definitions(content) ||
     referencesAsset(result, assetId, apiBaseUrl)
     ? null
     : result;
