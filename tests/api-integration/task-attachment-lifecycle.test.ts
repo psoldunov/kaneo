@@ -236,7 +236,7 @@ describe("deleting a task attachment", () => {
     expect(await taskDescription(fixture.task.id)).toBe("Start\r\nEnd  tail  ");
     expect((await comments()).map(({ id, content }) => [id, content])).toEqual(
       expect.arrayContaining([
-        [mixed.id, "keep\n\n"],
+        [mixed.id, "keep"],
         [expect.any(String), expect.stringContaining(other.attachment.url)],
       ]),
     );

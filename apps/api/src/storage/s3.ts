@@ -406,6 +406,8 @@ export async function createPrivateObjectDownloadUrl(
       Bucket: config.bucket,
       Key: key,
       ResponseContentDisposition: buildContentDisposition(filename, false),
+      // A CDN in front of storage would otherwise serve it past expiry and deletion.
+      ResponseCacheControl: "private, no-store",
     }),
     { expiresIn: config.presignTtlSeconds, signingDate },
   );

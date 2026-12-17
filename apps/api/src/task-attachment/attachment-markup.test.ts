@@ -59,13 +59,13 @@ describe("renderAttachmentEmbed for a legacy HTML description", () => {
     expect(embed).toMatch(
       /^<kaneo-attachment [^>]*[^/]>\n<\/kaneo-attachment>$/,
     );
-    expect(remove(`<p>x</p>\n\n${embed}`)).toBe("<p>x</p>\n\n");
+    expect(remove(`<p>x</p>\n\n${embed}`)).toBe("<p>x</p>");
   });
 });
 
 describe("removeAttachmentEmbeds", () => {
   it.each([
-    ["a Markdown image", `before\n\n${image}\n\nafter`, "before\n\n\nafter"],
+    ["a Markdown image", `before\n\n${image}\n\nafter`, "before\n\nafter"],
     ["a title", `x ![a](${url} "The \\"title\\"") y`, "x  y"],
     ["escaped alt text", `![a \\[1\\] \\\\](${url})`, ""],
     ["an angle URL", `![a](<${url}>)`, ""],
@@ -79,7 +79,7 @@ describe("removeAttachmentEmbeds", () => {
     [
       "an image whose alt text embeds it again",
       `a\n\n![outer ![inner](${url})](${url})\n\nb`,
-      "a\n\n\nb",
+      "a\n\nb",
     ],
     ["an HTML image", `<img src="${url}" alt="a &amp; b" width="10" />`, ""],
     ["an unclosed HTML image", `<img src="${url}">`, ""],
@@ -98,12 +98,31 @@ describe("removeAttachmentEmbeds", () => {
     [
       "an embed beside an existing definition",
       `[r]: https://x.test\n\n${image}`,
-      "[r]: https://x.test\n\n",
+      "[r]: https://x.test",
     ],
     [
       "an embed before bracketed prose",
       `${image} [status]: pending review today`,
       " [status]: pending review today",
+    ],
+    ["an ending paragraph", `a\n\n${image}`, "a"],
+    ["an ending paragraph with a newline", `a\n\n${image}\n`, "a\n"],
+    ["a middle paragraph", `a\n\n${image}\n\nb`, "a\n\nb"],
+    ["a leading paragraph", `${image}\n\nb`, "b"],
+    ["a CRLF ending paragraph", `a\r\n\r\n${image}`, "a"],
+    ["a CRLF middle paragraph", `a\r\n\r\n${image}\r\n\r\nb`, "a\r\n\r\nb"],
+    ["a CRLF leading paragraph", `${image}\r\n\r\nb`, "b"],
+    ["two ending paragraphs", `a\n\n${image}\n\n${card}`, "a"],
+    ["an HTML image paragraph", `<p>a</p>\n\n<img src="${url}">`, "<p>a</p>"],
+    [
+      "a paired card paragraph",
+      `a\n\n<kaneo-attachment url="${url}">\n</kaneo-attachment>\n\nb`,
+      "a\n\nb",
+    ],
+    [
+      "a paragraph after a fence",
+      `\`\`\`\nx\n\n\n\`\`\`\n\n${image}`,
+      "```\nx\n\n\n```",
     ],
     ["unrelated whitespace", `  keep  \n\n\n${image}`, "  keep  \n\n\n"],
   ])("removes %s", (_name, content, expected) => {

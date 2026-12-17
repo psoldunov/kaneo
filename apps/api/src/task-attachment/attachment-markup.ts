@@ -190,7 +190,36 @@ export function findAttachmentEmbeds(
 const definitions = (content: string) =>
   JSON.stringify(marked.lexer(content).links);
 
-/** Removes every embed of the asset and leaves all other bytes alone. */
+/**
+ * Takes one blank-line separator along with a removed paragraph.
+ *
+ * @param head - Content before the removed lines.
+ * @param tail - Content after them.
+ * @param endsLine - Whether the removed lines ended in a newline.
+ * @returns The two sides to join. Longer runs of blank lines before the end stay.
+ */
+function dropSeparator(
+  head: string,
+  tail: string,
+  endsLine: boolean,
+): [string, string] {
+  if (!tail) {
+    const separator = /(\S[ \t]*)(\r?\n)[ \t]*\r?\n$/;
+    return [head.replace(separator, endsLine ? "$1$2" : "$1"), tail];
+  }
+  if (head && !/\n[ \t]*\r?\n$/.test(head)) return [head, tail];
+  return [head, tail.replace(/^[ \t]*\r?\n/, "")];
+}
+
+/**
+ * Removes every embed of the asset, with the blank line a standalone one owned,
+ * and leaves all other bytes alone.
+ *
+ * @param content - Markdown or legacy HTML to edit.
+ * @param assetId - Asset whose embeds are removed.
+ * @param apiBaseUrl - Public API address the embeds resolve against.
+ * @returns The new content, or null when it cannot be edited safely.
+ */
 export function removeAttachmentEmbeds(
   content: string,
   assetId: string,
@@ -211,7 +240,7 @@ export function removeAttachmentEmbeds(
     else groups.push([span]);
   }
   // A line holding nothing but embeds goes with them.
-  const cuts = groups.flatMap((group): Span[] => {
+  const cuts = groups.flatMap((group): [number, number, boolean?][] => {
     const start = group[0][0];
     const [, end] = group.at(-1) ?? group[0];
     const lineStart = content.lastIndexOf("\n", start - 1) + 1;
@@ -221,16 +250,17 @@ export function removeAttachmentEmbeds(
       !content.slice(lineStart, start).trim() &&
       !content.slice(end, lineEnd).trim();
     return alone
-      ? [[lineStart, newline === -1 ? content.length : newline + 1]]
+      ? [[lineStart, newline === -1 ? content.length : newline + 1, true]]
       : group;
   });
-  let result = "";
-  let kept = 0;
-  for (const [start, end] of cuts) {
-    result += content.slice(kept, start);
-    kept = end;
-  }
-  result += content.slice(kept);
+  // Last first, so earlier offsets stay valid and each cut sees what follows it.
+  const result = cuts.reduceRight((text, [start, end, alone]) => {
+    const head = text.slice(0, start);
+    const tail = text.slice(end);
+    if (!alone) return head + tail;
+    const endsLine = text.slice(start, end).endsWith("\n");
+    return dropSeparator(head, tail, endsLine).join("");
+  }, content);
   // A cut can turn the rest of a line into a definition, which renders as nothing.
   return definitions(result) !== definitions(content) ||
     referencesAsset(result, assetId, apiBaseUrl)
