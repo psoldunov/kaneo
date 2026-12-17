@@ -9,6 +9,7 @@ import {
   recordTaskMutation,
 } from "../../task/controllers/task-mutation-effects";
 import {
+  appendEmbed,
   findAttachmentEmbeds,
   isLegacyHtml,
   renderAttachmentEmbed,
@@ -83,9 +84,7 @@ async function appendToDescription(
     .where(eq(taskTable.id, taskId));
   if (!before) throw new HTTPException(404, { message: "Task not found" });
   const added = embed(isLegacyHtml(before.description ?? ""));
-  const description = before.description
-    ? `${before.description}\n\n${added}`
-    : added;
+  const description = appendEmbed(before.description, added);
   isRendered(description);
   const [after] = await tx
     .update(taskTable)

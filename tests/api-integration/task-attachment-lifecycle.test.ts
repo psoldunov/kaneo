@@ -345,6 +345,15 @@ describe("deleting a task attachment", () => {
     expect(await snapshot(fixture)).toEqual(before);
   });
 
+  it("leaves no blank lines after removing an appended embed", async () => {
+    const fixture = await attachmentFixture();
+    await setDescription(fixture, "keep\n");
+    const { attachment } = await fixture.attach({ placement: "description" });
+
+    expect((await fixture.remove(attachment.id)).status).toBe(200);
+    expect(await taskDescription(fixture.task.id)).toBe("keep");
+  });
+
   it("removes embeds the web editor wrote for a browser upload", async () => {
     vi.stubEnv("KANEO_API_URL", "");
     const fixture = await attachmentFixture();

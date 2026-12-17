@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  appendEmbed,
   findAttachmentEmbeds,
   referencesAsset,
   removeAttachmentEmbeds,
@@ -92,7 +93,7 @@ describe("removeAttachmentEmbeds", () => {
     ["inline CRLF", `one ${image} two\r\nthree`, "one  two\r\nthree"],
     ["a standalone CRLF line", `one\r\n${image}\r\ntwo`, "one\r\ntwo"],
     ["adjacent embeds", `one\n${image}${image}\ntwo`, "one\ntwo"],
-    ["repeated embeds", `${image}\nx ${image}\n${card}`, "x \n"],
+    ["repeated embeds", `${image}\nx ${image}\n${card}`, "x "],
     ["spaced embeds inline", `x ${image} ${image} y`, "x   y"],
     ["a list item", `- ${image}\n- keep`, "- \n- keep"],
     [
@@ -126,14 +127,20 @@ describe("removeAttachmentEmbeds", () => {
     ["an ending paragraph before a blank line", `a\n\n${image}\n\n`, "a\n"],
     ["consecutive ending embeds", `a\n\n${image}\n${image}`, "a"],
     ["consecutive CRLF ending embeds", `a\r\n\r\n${image}\r\n${image}`, "a"],
-    ["unrelated whitespace", `  keep  \n\n\n${image}`, "  keep  \n\n\n"],
+    ["a long blank run before the end", `  keep  \n\n\n${image}`, "  keep  "],
+    ["a CRLF blank run", `a\r\n\r\n \t\r\n\r\n${image}\r\n`, "a\r\n"],
+    ["a non-breaking space paragraph", `a\n\n${image}\n\u00a0`, "a\n\n\u00a0"],
   ])("removes %s", (_name, content, expected) => {
     expect(remove(content)).toBe(expected);
   });
 
+  it("undoes an append to a description ending in a newline", () => {
+    expect(remove(appendEmbed("keep\n", image))).toBe("keep");
+  });
+
   it("leaves other assets, including ids sharing a prefix", () => {
     const other = `![b](${api}/asset/${id}4)\n![c](${api}/asset/zzz)`;
-    expect(remove(`${other}\n${image}`)).toBe(`${other}\n`);
+    expect(remove(`${other}\n${image}`)).toBe(other);
     expect(remove(other)).toBe(other);
   });
 
