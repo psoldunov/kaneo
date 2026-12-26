@@ -19263,6 +19263,16 @@
               }
             }
           },
+          "409": {
+            "description": "A notification channel changed during validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "429": {
             "$ref": "#/components/responses/ApiKeyRateLimited"
           }
@@ -23374,6 +23384,16 @@
               }
             }
           },
+          "409": {
+            "description": "Integration settings changed during validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "429": {
             "$ref": "#/components/responses/ApiKeyRateLimited"
           }
@@ -23740,6 +23760,16 @@
           },
           "404": {
             "description": "Project or Discord integration not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Integration settings changed during validation",
             "content": {
               "application/json": {
                 "schema": {
@@ -24122,6 +24152,16 @@
               }
             }
           },
+          "409": {
+            "description": "Integration settings changed during validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "429": {
             "$ref": "#/components/responses/ApiKeyRateLimited"
           }
@@ -24488,6 +24528,16 @@
           },
           "404": {
             "description": "Project or Slack integration not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Integration settings changed during validation",
             "content": {
               "application/json": {
                 "schema": {
