@@ -19,10 +19,7 @@ import {
   hasWorkspacePermission,
   requireWorkspacePermission,
 } from "../utils/require-workspace-permission";
-import {
-  validateAndParseDate,
-  validateDateRange,
-} from "../utils/validate-dates";
+import { validateAndParseDate } from "../utils/validate-dates";
 import { workspaceAccess } from "../utils/workspace-access-middleware";
 import bulkUpdateTasks from "./controllers/bulk-update-tasks";
 import createTask from "./controllers/create-task";
@@ -33,6 +30,7 @@ import getAssignedTasks from "./controllers/get-assigned-tasks";
 import getTaskByTicketId from "./controllers/get-task-by-ticket-id";
 import getTask from "./controllers/get-task";
 import getTasks from "./controllers/get-tasks";
+import getWorkspaceBoard from "./controllers/get-workspace-board";
 import importTasks from "./controllers/import-tasks";
 import moveTask from "./controllers/move-task";
 import { patchTask } from "./controllers/patch-task";
@@ -60,6 +58,7 @@ import {
   getDescriptionPage,
 } from "./description-pages";
 import "./recurrence/subscribe";
+import { parseDueDate } from "./parse-due-date";
 import {
   assignedTasksSchema,
   boardSchema,
@@ -74,6 +73,7 @@ import {
   taskImportResultSchema,
   taskSchema,
   taskWithAssigneeSchema,
+  workspaceBoardSchema,
 } from "./response";
 import {
   assignedTasksQuery,
@@ -103,6 +103,7 @@ import {
   updateStatusBody,
   updateTaskBody,
   updateTitleBody,
+  workspaceBoardQuery,
 } from "./schema";
 
 const listAssignedTasksRoute = createRoute({
@@ -123,6 +124,28 @@ const listAssignedTasksRoute = createRoute({
     400: errorResponse("Invalid workspace ID or query parameters"),
     403: errorResponse("Missing project:read or task:read permission"),
     404: errorResponse("Workspace not found"),
+  },
+});
+
+const workspaceBoardRoute = createRoute({
+  method: "get",
+  operationId: "getWorkspaceBoard",
+  path: "/workspace-board",
+  tags: ["Tasks"],
+  summary: "Workspace board",
+  description:
+    "Get one board of the tasks across every active project the caller can access in a workspace, or with scope=all in every active workspace the caller is a member of and may read projects and tasks in. Columns from different projects are merged by slug. Open tasks only, unless includeCompleted=true; archived and planned tasks are never included. Filters apply before pagination. Ordered by due date (undated last), then priority, then position. Responses contain at most 100 tasks (50 by default); continue through pagination.totalPages for the whole board. Large descriptions are omitted with descriptionDeferred=true.",
+  middleware: [
+    workspaceAccess.fromQuery(),
+    requireWorkspacePermission({ project: ["read"], task: ["read"] }),
+  ] as const,
+  request: { query: workspaceBoardQuery },
+  responses: {
+    200: jsonResponse("The merged workspace board", workspaceBoardSchema),
+    400: errorResponse("Invalid workspace ID or query parameters"),
+    403: errorResponse("Missing project:read or task:read permission"),
+    404: errorResponse("Workspace not found"),
+    503: errorResponse("Workspace board request timed out"),
   },
 });
 
@@ -426,7 +449,7 @@ const updateTaskRoute = createRoute({
   tags: ["Tasks"],
   summary: "Update task",
   description:
-    "Replace every field of a task. Use the single-field routes for narrower edits.",
+    "Replace every field of a task. Repeating the saved due timestamp without a time zone preserves its calendar zone. Use the single-field routes for narrower edits.",
   middleware: [
     workspaceAccess.fromTask(),
     requireWorkspacePermission({ task: ["update"] }),
@@ -656,7 +679,8 @@ const updateTaskDueDateRoute = createRoute({
   path: "/due-date/{id}",
   tags: ["Tasks"],
   summary: "Update task due date",
-  description: "Set or clear a task's due date.",
+  description:
+    "Send a date or timestamp to set the due date. Omit both date and time zone to clear it.",
   middleware: [
     workspaceAccess.fromTask(),
     requireWorkspacePermission({ task: ["update"] }),
@@ -908,6 +932,16 @@ const task = apiRouter<BaseVariables & { workspaceId: string }>()
       200,
     );
   })
+  .openapi(workspaceBoardRoute, async (c) => {
+    const { workspaceId, includeCompleted, ...filters } = c.req.valid("query");
+    return c.json(
+      await getWorkspaceBoard(workspaceId, c.get("userId"), {
+        ...filters,
+        includeCompleted: includeCompleted === "true",
+      }),
+      200,
+    );
+  })
   .openapi(listTasksRoute, async (c) => {
     const { projectId } = c.req.valid("param");
     const filters = c.req.valid("query") || {};
@@ -986,6 +1020,7 @@ const task = apiRouter<BaseVariables & { workspaceId: string }>()
       description,
       startDate,
       dueDate,
+      dueDateTimeZone,
       priority,
       status,
       userId,
@@ -1009,12 +1044,6 @@ const task = apiRouter<BaseVariables & { workspaceId: string }>()
       startDate !== undefined
         ? validateAndParseDate(startDate, "startDate")
         : undefined;
-    const parsedDueDate =
-      dueDate !== undefined
-        ? validateAndParseDate(dueDate, "dueDate")
-        : undefined;
-
-    validateDateRange(parsedStartDate, parsedDueDate);
 
     const task = await createTask({
       projectId,
@@ -1023,7 +1052,7 @@ const task = apiRouter<BaseVariables & { workspaceId: string }>()
       title,
       description,
       startDate: parsedStartDate,
-      dueDate: parsedDueDate,
+      ...parseDueDate(dueDate, dueDateTimeZone),
       priority,
       status,
       recurrence,
@@ -1092,6 +1121,7 @@ const task = apiRouter<BaseVariables & { workspaceId: string }>()
       description,
       startDate,
       dueDate,
+      dueDateTimeZone,
       priority,
       status,
       projectId,
@@ -1105,19 +1135,15 @@ const task = apiRouter<BaseVariables & { workspaceId: string }>()
       startDate !== undefined
         ? validateAndParseDate(startDate, "startDate")
         : undefined;
-    const parsedDueDate =
-      dueDate !== undefined
-        ? validateAndParseDate(dueDate, "dueDate")
-        : undefined;
 
-    validateDateRange(parsedStartDate, parsedDueDate);
-
+    const parsedDue = parseDueDate(dueDate, dueDateTimeZone);
     const task = await updateTask({
       id,
       title,
       status,
       startDate: parsedStartDate,
-      dueDate: parsedDueDate,
+      dueDate: parsedDue.dueDate,
+      dueDateTimeZone: parsedDue.dueDateTimeZone ?? dueDateTimeZone,
       projectId,
       description,
       priority,
@@ -1206,8 +1232,7 @@ const task = apiRouter<BaseVariables & { workspaceId: string }>()
 
     const task = await updateTaskDueDate({
       id,
-      dueDateTimeZone,
-      dueDate: dueDate ? validateAndParseDate(dueDate, "dueDate") : null,
+      ...parseDueDate(dueDate || null, dueDateTimeZone),
       currentUserId,
     });
 

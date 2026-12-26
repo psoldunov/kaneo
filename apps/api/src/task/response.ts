@@ -3,6 +3,11 @@ import { taskRecurrenceSchema } from "./recurrence/schema";
 
 const priorityDescription = "One of: no-priority, low, medium, high, urgent.";
 
+export const dueDateTimeZoneSchema = z.string().nullable().optional().openapi({
+  description:
+    "Time zone of the selected due day. Read dueDate in this zone to display the calendar date. Null for timestamps with no recorded zone.",
+});
+
 export const taskSchema = z
   .object({
     id: z.string(),
@@ -29,6 +34,7 @@ export const taskSchema = z
     priority: z.string().openapi({ description: priorityDescription }),
     startDate: nullableResponseTimestamp,
     dueDate: nullableResponseTimestamp,
+    dueDateTimeZone: dueDateTimeZoneSchema,
     recurrence: z.union([taskRecurrenceSchema, z.null()]).optional(),
     createdAt: responseTimestamp,
     customFields: z
@@ -121,6 +127,7 @@ export const boardTaskSchema = z
     priority: z.string().openapi({ description: priorityDescription }),
     startDate: nullableResponseTimestamp,
     dueDate: nullableResponseTimestamp,
+    dueDateTimeZone: dueDateTimeZoneSchema,
     recurrence: z.union([taskRecurrenceSchema, z.null()]),
     position: z.number().nullable(),
     createdAt: responseTimestamp,
@@ -254,6 +261,7 @@ export const taskExportSchema = z
           status: z.string(),
           priority: z.string(),
           dueDate: z.string().nullable().openapi({ format: "date-time" }),
+          dueDateTimeZone: dueDateTimeZoneSchema,
           startDate: z.string().nullable().openapi({ format: "date-time" }),
           userId: z.string().nullable(),
           labels: z
@@ -344,6 +352,7 @@ export const assignedTasksSchema = z
           statusIcon: z.string().nullable(),
           priority: z.string().openapi({ description: priorityDescription }),
           dueDate: nullableResponseTimestamp,
+          dueDateTimeZone: dueDateTimeZoneSchema,
           projectName: z.string(),
           projectSlug: z.string(),
           projectIcon: z.string().nullable(),
@@ -357,3 +366,75 @@ export const assignedTasksSchema = z
     }),
   })
   .openapi("AssignedTasks");
+
+export const workspaceBoardTaskSchema = boardTaskSchema
+  .extend({
+    projectSlug: z.string(),
+    projectName: z.string(),
+    projectIcon: z.string().nullable(),
+    workspaceId: z.string(),
+  })
+  .openapi("WorkspaceBoardTask");
+
+export const workspaceBoardSchema = z
+  .object({
+    data: z
+      .object({
+        id: z.string().openapi({
+          description: "Synthetic board id: workspace-board:{workspaceId}.",
+        }),
+        name: z.string(),
+        slug: z.string(),
+        icon: z.string().nullable(),
+        description: z.string().nullable(),
+        isPublic: z.boolean().nullable(),
+        workspaceId: z.string(),
+        backgroundVersion: z.string().nullable(),
+        columns: z.array(
+          boardColumnSchema
+            .extend({ tasks: z.array(workspaceBoardTaskSchema) })
+            .openapi("WorkspaceBoardColumn"),
+        ),
+        archivedTasks: z.array(workspaceBoardTaskSchema),
+        plannedTasks: z.array(workspaceBoardTaskSchema),
+        workspaces: z
+          .array(
+            z
+              .object({ id: z.string(), name: z.string() })
+              .openapi("WorkspaceBoardWorkspace"),
+          )
+          .openapi({
+            description:
+              "The workspaces the board covers, ordered by name: one unless scope=all.",
+          }),
+        projects: z.array(
+          z
+            .object({
+              id: z.string(),
+              name: z.string(),
+              slug: z.string(),
+              icon: z.string().nullable(),
+              workspaceId: z.string(),
+              columnSlugs: z.array(z.string()).openapi({
+                description:
+                  "Column slugs this project defines; a task can only be moved into one of them.",
+              }),
+              finalColumnSlugs: z.array(z.string()).openapi({
+                description:
+                  "Column slugs that mark a task done in this project; merged columns can differ between projects.",
+              }),
+            })
+            .openapi("WorkspaceBoardProject"),
+        ),
+      })
+      .openapi("WorkspaceBoard"),
+    pagination: z
+      .object({
+        total: z.number(),
+        page: z.number(),
+        pageSize: z.number(),
+        totalPages: z.number(),
+      })
+      .openapi("WorkspaceBoardPagination"),
+  })
+  .openapi("WorkspaceBoardResponse");

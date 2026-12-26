@@ -575,6 +575,20 @@
       "when": 1797178246224,
       "tag": "0081_reconcile_253_maintenance",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1798255257174,
+      "tag": "0082_task_description_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1798256298200,
+      "tag": "0083_calendar_due_dates",
+      "breakpoints": true
     }
   ]
 }

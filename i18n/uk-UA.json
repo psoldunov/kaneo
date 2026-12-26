@@ -3064,7 +3064,8 @@
 			"home": "Головна",
 			"inbox": "Вхідні",
 			"invitePeople": "Запросити людей",
-			"myTasks": "Мої завдання"
+			"myTasks": "Мої завдання",
+			"tasks": "Tasks"
 		},
 		"projectList": {
 			"viewProject": "Переглянути проєкт",
@@ -3222,7 +3223,8 @@
 				"editorNumberedList": "Нумерований список",
 				"editorCodeBlock": "Блок коду",
 				"editorUndo": "Скасувати",
-				"editorRedo": "Повторити"
+				"editorRedo": "Повторити",
+				"goToWorkspaceTasks": "Go to workspace tasks"
 			},
 			"title": "Гарячі клавіші",
 			"searchPlaceholder": "Пошук за дією або клавішею",
@@ -3332,6 +3334,10 @@
 		"clearedDueDate": "очистив дату завершення",
 		"setDueDate": "встановив дату завершення на {{date}}",
 		"changedDueDate": "змінив дату завершення з {{from}} на {{to}}",
+		"setCustomField": "установив для поля «{{field}}» значення «{{to}}»",
+		"changedCustomField": "змінив значення поля «{{field}}» з «{{from}}» на «{{to}}»",
+		"clearedCustomField": "очистив поле «{{field}}» (було «{{from}}»)",
+		"updatedCustomField": "оновив користувацьке поле",
 		"changedTitle": "змінив назву з «{{from}}» на «{{to}}»",
 		"githubUser": "Користувач GitHub",
 		"comment": {
@@ -3605,6 +3611,10 @@
 				"saving": "Збереження…",
 				"saveFailed": "Не вдалося зберегти зміни",
 				"retrySave": "Повторити"
+			},
+			"description": {
+				"collapse": "Згорнути",
+				"showMore": "Показати більше"
 			}
 		},
 		"entity": {
@@ -3805,7 +3815,8 @@
 				"priority": "Пріоритет",
 				"assignee": "Виконавець",
 				"dueDate": "Дата завершення",
-				"labels": "Мітки"
+				"labels": "Мітки",
+				"project": "Project"
 			},
 			"operators": {
 				"isAnyOf": "є будь-яким з",
@@ -3818,7 +3829,13 @@
 			},
 			"allCustomFieldValues": "Усі значення",
 			"noCustomFieldValues": "Немає значень користувацьких полів",
-			"noValuesUsedYet": "Значення ще не використовувалися"
+			"noValuesUsedYet": "Значення ще не використовувалися",
+			"moreMembers_few": "{{count}} more people",
+			"moreMembers_many": "{{count}} more people",
+			"moreMembers_one": "{{count}} more person",
+			"moreMembers_other": "{{count}} more people",
+			"quickFilterLabel": "Filter by assignee",
+			"unassigned": "Unassigned"
 		},
 		"gantt": {
 			"searchPlaceholder": "Пошук запланованих тікетів...",
@@ -4288,6 +4305,19 @@
 			"manage": "Керувати робочими просторами",
 			"otherWorkspaces": "Перейти до робочих просторів",
 			"title": "Робочий простір архівовано"
+		},
+		"tasks": {
+			"empty": "No open tasks",
+			"emptyDescription": "Tasks from every project you can see in this workspace show up here.",
+			"emptyFiltered": "No tasks match the current filters.",
+			"loadError": "Tasks couldn't be loaded.",
+			"moveFailed": "The task could not be moved.",
+			"moveNotAvailable": "{{project}} has no \"{{column}}\" column. Open the task to change its status.",
+			"pageTitle": "Tasks",
+			"retry": "Retry",
+			"showCompleted": "Show completed tasks",
+			"allWorkspaces": "All workspaces",
+			"truncated": "Showing {{shown}} of {{total}} tasks. Narrow the filters to see the rest."
 		}
 	},
 	"team": {
@@ -5158,6 +5188,10 @@
 				"unassigned": "зняв виконавця",
 				"dueDateSet": "встановив термін {{date}}",
 				"dueDateRemoved": "прибрав термін",
+				"customFieldSet": "установив для поля «{{field}}» значення «{{to}}»",
+				"customFieldChanged": "змінив значення поля «{{field}}» з «{{from}}» на «{{to}}»",
+				"customFieldCleared": "очистив поле «{{field}}» (було «{{from}}»)",
+				"customFieldUpdated": "оновив користувацьке поле",
 				"renamed": "перейменував на «{{title}}»",
 				"titleChanged": "змінив назву",
 				"descriptionChanged": "оновив опис",

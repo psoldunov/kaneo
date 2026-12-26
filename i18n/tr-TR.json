@@ -2966,7 +2966,8 @@
 			"home": "Ana Sayfa",
 			"inbox": "Gelen Kutusu",
 			"invitePeople": "Kişileri davet et",
-			"myTasks": "Taleplerim"
+			"myTasks": "Taleplerim",
+			"tasks": "Tasks"
 		},
 		"projectList": {
 			"viewProject": "Projeyi Görüntüle",
@@ -3124,7 +3125,8 @@
 				"editorNumberedList": "Numaralı liste",
 				"editorCodeBlock": "Kod bloğu",
 				"editorUndo": "Geri al",
-				"editorRedo": "Yinele"
+				"editorRedo": "Yinele",
+				"goToWorkspaceTasks": "Go to workspace tasks"
 			},
 			"title": "Klavye Kısayolları",
 			"searchPlaceholder": "Eylem veya tuşa göre ara",
@@ -3224,6 +3226,10 @@
 		"clearedDueDate": "bitiş tarihini temizledi",
 		"setDueDate": "bitiş tarihini {{date}} olarak ayarladı",
 		"changedDueDate": "bitiş tarihini {{from}} yerine {{to}} olarak değiştirdi",
+		"setCustomField": "“{{field}}” alanını “{{to}}” olarak ayarladı",
+		"changedCustomField": "“{{field}}” alanını “{{from}}” yerine “{{to}}” olarak değiştirdi",
+		"clearedCustomField": "“{{field}}” alanını temizledi (önceki değer “{{from}}”)",
+		"updatedCustomField": "bir özel alanı güncelledi",
 		"changedTitle": "başlığı \"{{from}}\" yerine \"{{to}}\" olarak değiştirdi",
 		"moved": "talebi \"{{from}}\" yerine \"{{to}}\" konumuna taşıdı",
 		"created": "bu talebi oluşturdu",
@@ -3497,6 +3503,10 @@
 				"saving": "Kaydediliyor…",
 				"saveFailed": "Değişiklikler kaydedilemedi",
 				"retrySave": "Tekrar dene"
+			},
+			"description": {
+				"collapse": "Daralt",
+				"showMore": "Daha fazla göster"
 			}
 		},
 		"entity": {
@@ -3689,7 +3699,8 @@
 				"priority": "Öncelik",
 				"assignee": "Atanan",
 				"dueDate": "Bitiş tarihi",
-				"labels": "Etiketler"
+				"labels": "Etiketler",
+				"project": "Project"
 			},
 			"operators": {
 				"isAnyOf": "herhangi biri",
@@ -3702,7 +3713,11 @@
 			},
 			"allCustomFieldValues": "Tüm değerler",
 			"noCustomFieldValues": "Özel alan değeri yok",
-			"noValuesUsedYet": "Henüz kullanılan değer yok"
+			"noValuesUsedYet": "Henüz kullanılan değer yok",
+			"moreMembers_one": "{{count}} more person",
+			"moreMembers_other": "{{count}} more people",
+			"quickFilterLabel": "Filter by assignee",
+			"unassigned": "Unassigned"
 		},
 		"gantt": {
 			"searchPlaceholder": "Zamanlanmış talep ara...",
@@ -4136,6 +4151,19 @@
 			"manage": "Çalışma alanlarını yönet",
 			"otherWorkspaces": "Çalışma alanlarına git",
 			"title": "Çalışma alanı arşivlendi"
+		},
+		"tasks": {
+			"empty": "No open tasks",
+			"emptyDescription": "Tasks from every project you can see in this workspace show up here.",
+			"emptyFiltered": "No tasks match the current filters.",
+			"loadError": "Tasks couldn't be loaded.",
+			"moveFailed": "The task could not be moved.",
+			"moveNotAvailable": "{{project}} has no \"{{column}}\" column. Open the task to change its status.",
+			"pageTitle": "Tasks",
+			"retry": "Retry",
+			"showCompleted": "Show completed tasks",
+			"allWorkspaces": "All workspaces",
+			"truncated": "Showing {{shown}} of {{total}} tasks. Narrow the filters to see the rest."
 		}
 	},
 	"team": {
@@ -4912,6 +4940,10 @@
 				"created": "talebi oluşturdu",
 				"descriptionChanged": "açıklamayı güncelledi",
 				"dueDateRemoved": "bitiş tarihini kaldırdı",
+				"customFieldSet": "“{{field}}” alanını “{{to}}” olarak ayarladı",
+				"customFieldChanged": "“{{field}}” alanını “{{from}}” yerine “{{to}}” olarak değiştirdi",
+				"customFieldCleared": "“{{field}}” alanını temizledi (önceki değer “{{from}}”)",
+				"customFieldUpdated": "bir özel alanı güncelledi",
 				"dueDateSet": "bitiş tarihini {{date}} olarak ayarladı",
 				"priorityChanged": "önceliği {{from}} yerine {{to}} yaptı",
 				"renamed": "adını “{{title}}” olarak değiştirdi",

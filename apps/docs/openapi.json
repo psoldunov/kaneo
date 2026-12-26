@@ -242,6 +242,13 @@
             ],
             "format": "date-time"
           },
+          "dueDateTimeZone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Time zone of the selected due day. Read dueDate in this zone to display the calendar date. Null for timestamps with no recorded zone."
+          },
           "recurrence": {
             "anyOf": [
               {
@@ -399,7 +406,7 @@
           },
           "timeZone": {
             "type": "string",
-            "description": "IANA time zone used to keep the next due date on the same local day and time."
+            "description": "IANA fallback time zone for tasks without a recorded due day zone. Otherwise the next date follows the selected due date's zone."
           }
         },
         "required": [
@@ -1017,7 +1024,14 @@
               "null"
             ],
             "format": "date-time",
-            "description": "The soonest due date among the project's open tasks."
+            "description": "The soonest due date among the project's tasks."
+          },
+          "dueDateTimeZone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Time zone of the selected due day. Read dueDate in this zone to display the calendar date. Null for timestamps with no recorded zone."
           }
         },
         "required": [
@@ -1184,6 +1198,13 @@
             ],
             "format": "date-time"
           },
+          "dueDateTimeZone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Time zone of the selected due day. Read dueDate in this zone to display the calendar date. Null for timestamps with no recorded zone."
+          },
           "projectName": {
             "type": "string"
           },
@@ -1217,6 +1238,244 @@
           "projectSlug",
           "projectIcon",
           "labels"
+        ]
+      },
+      "WorkspaceBoardResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/WorkspaceBoard"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/WorkspaceBoardPagination"
+          }
+        },
+        "required": [
+          "data",
+          "pagination"
+        ]
+      },
+      "WorkspaceBoard": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Synthetic board id: workspace-board:{workspaceId}."
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isPublic": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "workspaceId": {
+            "type": "string"
+          },
+          "backgroundVersion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceBoardColumn"
+            }
+          },
+          "archivedTasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceBoardTask"
+            }
+          },
+          "plannedTasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceBoardTask"
+            }
+          },
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceBoardWorkspace"
+            },
+            "description": "The workspaces the board covers, ordered by name: one unless scope=all."
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceBoardProject"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "icon",
+          "description",
+          "isPublic",
+          "workspaceId",
+          "backgroundVersion",
+          "columns",
+          "archivedTasks",
+          "plannedTasks",
+          "workspaces",
+          "projects"
+        ]
+      },
+      "WorkspaceBoardColumn": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BoardColumn"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/WorkspaceBoardTask"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "WorkspaceBoardTask": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BoardTask"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "projectSlug": {
+                "type": "string"
+              },
+              "projectName": {
+                "type": "string"
+              },
+              "projectIcon": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "workspaceId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "projectSlug",
+              "projectName",
+              "projectIcon",
+              "workspaceId"
+            ]
+          }
+        ]
+      },
+      "WorkspaceBoardWorkspace": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "WorkspaceBoardProject": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "workspaceId": {
+            "type": "string"
+          },
+          "columnSlugs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Column slugs this project defines; a task can only be moved into one of them."
+          },
+          "finalColumnSlugs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Column slugs that mark a task done in this project; merged columns can differ between projects."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "icon",
+          "workspaceId",
+          "columnSlugs",
+          "finalColumnSlugs"
+        ]
+      },
+      "WorkspaceBoardPagination": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          },
+          "totalPages": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "page",
+          "pageSize",
+          "totalPages"
         ]
       },
       "BoardResponse": {
@@ -1360,6 +1619,13 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "dueDateTimeZone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Time zone of the selected due day. Read dueDate in this zone to display the calendar date. Null for timestamps with no recorded zone."
           },
           "recurrence": {
             "anyOf": [
@@ -1617,6 +1883,13 @@
             ],
             "format": "date-time"
           },
+          "dueDateTimeZone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Time zone of the selected due day. Read dueDate in this zone to display the calendar date. Null for timestamps with no recorded zone."
+          },
           "startDate": {
             "type": [
               "string",
@@ -1766,14 +2039,14 @@
           },
           "type": {
             "type": "string",
-            "description": "One of: comment, task, create, status_changed, priority_changed, assignee_changed, unassigned, due_date_changed, title_changed, description_changed."
+            "description": "Activity kind, such as comment, task, created, status_changed, priority_changed, assignee_changed, unassigned, due_date_changed, title_changed, description_changed or custom_field_changed."
           },
           "createdAt": {
             "type": "string",
             "format": "date-time"
           },
           "eventData": {
-            "description": "Type-specific payload. For status_changed, oldStatus/newStatus are slugs and oldStatusName/newStatusName carry current configured column names when available."
+            "description": "Type-specific payload. For status_changed, oldStatus/newStatus are slugs and oldStatusName/newStatusName carry current configured column names when available. For custom_field_changed, projectId, fieldId, fieldName and fieldType identify the field at the time of the change. oldValue and newValue are raw strings or null when unset. Multiselect values are JSON array strings."
           },
           "excerpt": {
             "type": [
@@ -1859,7 +2132,7 @@
           },
           "type": {
             "type": "string",
-            "description": "One of: comment, task, create, status_changed, priority_changed, assignee_changed, unassigned, due_date_changed, title_changed, description_changed."
+            "description": "Activity kind, such as comment, task, created, status_changed, priority_changed, assignee_changed, unassigned, due_date_changed, title_changed, description_changed or custom_field_changed."
           },
           "createdAt": {
             "type": "string",
@@ -1882,7 +2155,7 @@
             ]
           },
           "eventData": {
-            "description": "Type-specific payload, e.g. { oldStatus, newStatus } for status_changed. Null for plain comments."
+            "description": "Type-specific payload, e.g. { oldStatus, newStatus } for status_changed. Null for plain comments. For custom_field_changed, projectId, fieldId, fieldName and fieldType identify the field at the time of the change. oldValue and newValue are raw strings or null when unset. Multiselect values are JSON array strings."
           },
           "externalUserName": {
             "type": [
@@ -7691,6 +7964,17 @@
             "required": false,
             "name": "dueAfter",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "IANA viewer time zone. When set, filters and sorting compare calendar due dates at midnight in this zone. Timestamps without a recorded zone keep their exact instant."
+            },
+            "required": false,
+            "description": "IANA viewer time zone. When set, filters and sorting compare calendar due dates at midnight in this zone. Timestamps without a recorded zone keep their exact instant.",
+            "name": "dueDateFilterTimeZone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -12922,6 +13206,217 @@
         }
       }
     },
+    "/task/workspace-board": {
+      "get": {
+        "operationId": "getWorkspaceBoard",
+        "tags": [
+          "Tasks"
+        ],
+        "summary": "Workspace board",
+        "description": "Get one board of the tasks across every active project the caller can access in a workspace, or with scope=all in every active workspace the caller is a member of and may read projects and tasks in. Columns from different projects are merged by slug. Open tasks only, unless includeCompleted=true; archived and planned tasks are never included. Filters apply before pagination. Ordered by due date (undated last), then priority, then position. Responses contain at most 100 tasks (50 by default); continue through pagination.totalPages for the whole board. Large descriptions are omitted with descriptionDeferred=true.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "workspaceId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "workspace",
+                "all"
+              ],
+              "description": "workspace (default): only workspaceId. all: every active workspace the caller is a member of and may read projects and tasks in."
+            },
+            "required": false,
+            "description": "workspace (default): only workspaceId. all: every active workspace the caller is a member of and may read projects and tasks in.",
+            "name": "scope",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Comma-separated project ids. Omit for every accessible project."
+            },
+            "required": false,
+            "description": "Comma-separated project ids. Omit for every accessible project.",
+            "name": "projectIds",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Comma-separated user ids. Use \"unassigned\" for tasks without an assignee."
+            },
+            "required": false,
+            "description": "Comma-separated user ids. Use \"unassigned\" for tasks without an assignee.",
+            "name": "assigneeIds",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Comma-separated column slugs."
+            },
+            "required": false,
+            "description": "Comma-separated column slugs.",
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Comma-separated priorities."
+            },
+            "required": false,
+            "description": "Comma-separated priorities.",
+            "name": "priority",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Comma-separated label ids; a task matches when it carries a label from a workspace on the board with the same name and color as any of them."
+            },
+            "required": false,
+            "description": "Comma-separated label ids; a task matches when it carries a label from a workspace on the board with the same name and color as any of them.",
+            "name": "labelIds",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "dueBefore",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "dueAfter",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "IANA viewer time zone. When set, filters and sorting compare calendar due dates at midnight in this zone. Timestamps without a recorded zone keep their exact instant."
+            },
+            "required": false,
+            "description": "IANA viewer time zone. When set, filters and sorting compare calendar due dates at midnight in this zone. Timestamps without a recorded zone keep their exact instant.",
+            "name": "dueDateFilterTimeZone",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "description": "Include tasks sitting in a final column. Archived and planned tasks are never returned."
+            },
+            "required": false,
+            "description": "Include tasks sitting in a final column. Archived and planned tasks are never returned.",
+            "name": "includeCompleted",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The merged workspace board",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceBoardResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid workspace ID or query parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing project:read or task:read permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Workspace not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiKeyRateLimited"
+          },
+          "503": {
+            "description": "Workspace board request timed out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/task/tasks/{projectId}": {
       "get": {
         "operationId": "listTasks",
@@ -13036,6 +13531,17 @@
             "required": false,
             "name": "dueAfter",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "IANA viewer time zone. When set, filters and sorting compare calendar due dates at midnight in this zone. Timestamps without a recorded zone keep their exact instant."
+            },
+            "required": false,
+            "description": "IANA viewer time zone. When set, filters and sorting compare calendar due dates at midnight in this zone. Timestamps without a recorded zone keep their exact instant.",
+            "name": "dueDateFilterTimeZone",
+            "in": "query"
           }
         ],
         "responses": {
@@ -13113,7 +13619,7 @@
                   "dueDateTimeZone": {
                     "type": "string",
                     "maxLength": 100,
-                    "description": "For calendar-day due date edits, send the picker's time zone alongside its timestamp. A same-day selection before the start time uses the start time. Omit for exact instants."
+                    "description": "IANA time zone for the selected due day. Send with dueDate (value for bulk edits). The day expires at the next local midnight. A same-day selection before the start time uses the start time. Without a zone, YYYY-MM-DD uses UTC and timestamps retain their instant and 24-hour duration."
                   },
                   "taskIds": {
                     "type": "array",
@@ -13748,6 +14254,14 @@
                   "dueDate": {
                     "type": "string"
                   },
+                  "dueDateTimeZone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 100,
+                    "description": "IANA time zone for the selected due day. Send with dueDate (value for bulk edits). The day expires at the next local midnight. A same-day selection before the start time uses the start time. Without a zone, YYYY-MM-DD uses UTC and timestamps retain their instant and 24-hour duration."
+                  },
                   "priority": {
                     "type": "string",
                     "enum": [
@@ -14193,7 +14707,7 @@
           "Tasks"
         ],
         "summary": "Update task",
-        "description": "Replace every field of a task. Use the single-field routes for narrower edits.",
+        "description": "Replace every field of a task. Repeating the saved due timestamp without a time zone preserves its calendar zone. Use the single-field routes for narrower edits.",
         "parameters": [
           {
             "schema": {
@@ -14223,6 +14737,14 @@
                   },
                   "dueDate": {
                     "type": "string"
+                  },
+                  "dueDateTimeZone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 100,
+                    "description": "IANA time zone for the selected due day. Send with dueDate (value for bulk edits). The day expires at the next local midnight. A same-day selection before the start time uses the start time. Without a zone, YYYY-MM-DD uses UTC and timestamps retain their instant and 24-hour duration."
                   },
                   "priority": {
                     "type": "string",
@@ -14383,6 +14905,11 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "dueDateTimeZone": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "description": "IANA time zone for the selected due day. Send with dueDate (value for bulk edits). The day expires at the next local midnight. A same-day selection before the start time uses the start time. Without a zone, YYYY-MM-DD uses UTC and timestamps retain their instant and 24-hour duration."
                   },
                   "userId": {
                     "type": [
@@ -14761,6 +15288,14 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "dueDateTimeZone": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 100,
+                          "description": "IANA time zone for the selected due day. Send with dueDate (value for bulk edits). The day expires at the next local midnight. A same-day selection before the start time uses the start time. Without a zone, YYYY-MM-DD uses UTC and timestamps retain their instant and 24-hour duration."
                         },
                         "userId": {
                           "type": [
@@ -15148,7 +15683,7 @@
           "Tasks"
         ],
         "summary": "Update task due date",
-        "description": "Set or clear a task's due date.",
+        "description": "Send a date or timestamp to set the due date. Omit both date and time zone to clear it.",
         "parameters": [
           {
             "schema": {
@@ -15172,7 +15707,7 @@
                   "dueDateTimeZone": {
                     "type": "string",
                     "maxLength": 100,
-                    "description": "For calendar-day due date edits, send the picker's time zone alongside its timestamp. A same-day selection before the start time uses the start time. Omit for exact instants."
+                    "description": "IANA time zone for the selected due day. Send with dueDate (value for bulk edits). The day expires at the next local midnight. A same-day selection before the start time uses the start time. Without a zone, YYYY-MM-DD uses UTC and timestamps retain their instant and 24-hour duration."
                   }
                 }
               }
@@ -27129,7 +27664,7 @@
           "Custom Fields"
         ],
         "summary": "Set custom field value",
-        "description": "Create or update a custom field value for a task.",
+        "description": "Set a task's custom field value. Send an empty string to clear an optional field, or an empty JSON array string for a multiselect. Changes are recorded in activity and notify connected project clients. Saving an unchanged value does neither.",
         "requestBody": {
           "required": true,
           "content": {
@@ -27168,7 +27703,7 @@
             }
           },
           "400": {
-            "description": "Invalid body, or unknown custom field",
+            "description": "Invalid body or custom field value",
             "content": {
               "application/json": {
                 "schema": {
@@ -27198,7 +27733,7 @@
             }
           },
           "404": {
-            "description": "Task not found",
+            "description": "Task or custom field not found in the project",
             "content": {
               "application/json": {
                 "schema": {

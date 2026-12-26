@@ -720,6 +720,7 @@ export const taskTable = pgTable(
     priority: text("priority").default("low").notNull(),
     startDate: timestamp("start_date", { mode: "date" }),
     dueDate: timestamp("due_date", { mode: "date" }),
+    dueDateTimeZone: text("due_date_time_zone"),
     recurrence: jsonb("recurrence").$type<TaskRecurrence>(),
     createdAt: timestamp("created_at", { mode: "date" })
       .default(utcNow)
@@ -1272,6 +1273,37 @@ export const integrationTable = pgTable(
     index("integration_projectId_idx").on(table.projectId),
     index("integration_type_idx").on(table.type),
     unique("integration_project_type_unique").on(table.projectId, table.type),
+  ],
+);
+
+export const taskDescriptionNotificationTable = pgTable(
+  "task_description_notification",
+  {
+    id: text("id")
+      .$defaultFn(() => createId())
+      .primaryKey(),
+    taskId: text("task_id")
+      .notNull()
+      .references(() => taskTable.id, { onDelete: "cascade" }),
+    integrationId: text("integration_id")
+      .notNull()
+      .references(() => integrationTable.id, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => userTable.id, {
+      onDelete: "set null",
+    }),
+    oldDescription: text("old_description"),
+    baselineHash: text("baseline_hash").notNull(),
+    descriptionHash: text("description_hash").notNull(),
+    destinationHash: text("destination_hash").notNull(),
+    dueAt: timestamp("due_at").notNull(),
+    attempts: integer("attempts").default(0).notNull(),
+  },
+  (table) => [
+    unique("task_description_notification_target").on(
+      table.taskId,
+      table.integrationId,
+    ),
+    index("task_description_notification_due_idx").on(table.dueAt),
   ],
 );
 

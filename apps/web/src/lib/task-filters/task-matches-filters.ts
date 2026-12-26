@@ -7,11 +7,13 @@ import {
   startOfWeek,
 } from "date-fns";
 import { parseMultiselect } from "@/components/custom-fields/parse-multiselect";
+import { displayDueDate } from "@/lib/display-due-date";
 import type Task from "@/types/task";
 import type { BoardFilters } from "./board-filters";
 import { matchesDateCondition, parseDateCondition } from "./date-condition";
 import { DUE_DATE_FILTER_VALUES } from "./due-date-filter-values";
 import { customFieldSubjectId } from "./filter-subject-id";
+import { UNASSIGNED_ASSIGNEE_FILTER } from "./unassigned-assignee-filter";
 
 export type TaskFilterContext = {
   query?: string;
@@ -30,9 +32,11 @@ function matchesQuery(task: Task, context: TaskFilterContext) {
   if (!query) return true;
 
   const taskNumber = task.number?.toString() ?? "";
+  // Cross-project boards carry each task's own slug; project boards share one.
+  const projectSlug = task.projectSlug ?? context.projectSlug;
   const identifier =
-    taskNumber && context.projectSlug
-      ? `${context.projectSlug}-${taskNumber}`.toLowerCase()
+    taskNumber && projectSlug
+      ? `${projectSlug}-${taskNumber}`.toLowerCase()
       : "";
 
   return (
@@ -51,9 +55,10 @@ function matchesDueDate(
   context: TaskFilterContext,
 ) {
   if (dueDateFilter === DUE_DATE_FILTER_VALUES.noDueDate) return !task.dueDate;
-  if (!task.dueDate) return false;
+  const due = displayDueDate(task);
+  if (!due) return false;
   const condition = parseDateCondition(dueDateFilter);
-  if (condition) return matchesDateCondition(task.dueDate, condition);
+  if (condition) return matchesDateCondition(due, condition);
 
   const weeksAhead =
     dueDateFilter === DUE_DATE_FILTER_VALUES.dueThisWeek
@@ -64,7 +69,7 @@ function matchesDueDate(
   if (weeksAhead === null) return false;
 
   const reference = addWeeks(context.today, weeksAhead);
-  return isWithinInterval(parseISO(task.dueDate), {
+  return isWithinInterval(parseISO(due), {
     start: startOfWeek(reference, { weekStartsOn: context.weekStartsOn }),
     end: endOfWeek(reference, { weekStartsOn: context.weekStartsOn }),
   });
@@ -102,7 +107,14 @@ export function taskMatchesFilters(
     [
       "assignee",
       filters.assignee,
-      () => filters.assignee?.includes(task.userId ?? "") ?? false,
+      () =>
+        filters.assignee?.includes(task.userId ?? UNASSIGNED_ASSIGNEE_FILTER) ??
+        false,
+    ],
+    [
+      "project",
+      filters.project,
+      () => filters.project?.includes(task.projectId) ?? false,
     ],
     [
       "dueDate",

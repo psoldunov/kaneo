@@ -2,10 +2,11 @@ import { Calendar, CircleAlert, History, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import useActiveWorkspace from "@/hooks/queries/workspace/use-active-workspace";
 import useGetWorkspaceUsers from "@/hooks/queries/workspace-users/use-get-workspace-users";
-import { formatDateMedium, formatRelativeTime } from "@/lib/format";
+import { formatRelativeTime } from "@/lib/format";
 import { getInitials } from "@/lib/get-initials";
 import { getPriorityLabel, getStatusLabel } from "@/lib/i18n/domain";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import { formatActivityDateText } from "./format-activity-date-text";
 import {
   HoverCard,
   HoverCardContent,
@@ -13,6 +14,7 @@ import {
 } from "../ui/preview-card";
 import { TimelineContent, TimelineItem } from "../ui/timeline";
 import CommentCard from "./comment-card";
+import { describeCustomFieldChange } from "./describe-custom-field-change";
 import { isCommentActivity } from "./utils";
 
 type ActivityItem = {
@@ -63,20 +65,6 @@ function getActivityTypeIcon(type: string) {
     default:
       return <History className={iconClass} />;
   }
-}
-
-function formatActivityDateText(value: string) {
-  const parsed = new Date(value);
-  if (!Number.isNaN(parsed.getTime())) {
-    return formatDateMedium(parsed);
-  }
-
-  const slashMatch = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (!slashMatch) return value;
-  const [, month, day, year] = slashMatch;
-  const fromSlashDate = new Date(`${year}-${month}-${day}T00:00:00`);
-  if (Number.isNaN(fromSlashDate.getTime())) return value;
-  return formatDateMedium(fromSlashDate);
 }
 
 function toDisplayCase(value: string) {
@@ -173,6 +161,14 @@ function renderActivityContent({
   const content = activity.content || "";
   const eventData = getEventDataRecord(activity.eventData);
 
+  if (activity.type === "custom_field_changed") {
+    return (
+      <span className="wrap-break-word text-muted-foreground">
+        {describeCustomFieldChange(eventData, content, t)}
+      </span>
+    );
+  }
+
   if (activity.type === "priority_changed") {
     if (eventData) {
       return (
@@ -232,10 +228,16 @@ function renderActivityContent({
   if (activity.type === "due_date_changed") {
     if (eventData) {
       const oldDueDate = eventData.oldDueDate
-        ? formatActivityDateText(String(eventData.oldDueDate))
+        ? formatActivityDateText(
+            eventData.oldDueDate,
+            eventData.oldDueDateTimeZone,
+          )
         : null;
       const newDueDate = eventData.newDueDate
-        ? formatActivityDateText(String(eventData.newDueDate))
+        ? formatActivityDateText(
+            eventData.newDueDate,
+            eventData.newDueDateTimeZone,
+          )
         : null;
 
       return (

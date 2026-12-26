@@ -2966,7 +2966,8 @@
 			"home": "首页",
 			"inbox": "收件箱",
 			"invitePeople": "邀请成员",
-			"myTasks": "我的任务"
+			"myTasks": "我的任务",
+			"tasks": "Tasks"
 		},
 		"projectList": {
 			"viewProject": "查看项目",
@@ -3124,7 +3125,8 @@
 				"editorNumberedList": "有序列表",
 				"editorCodeBlock": "代码块",
 				"editorUndo": "撤销",
-				"editorRedo": "重做"
+				"editorRedo": "重做",
+				"goToWorkspaceTasks": "Go to workspace tasks"
 			},
 			"title": "键盘快捷键",
 			"searchPlaceholder": "按操作或按键搜索",
@@ -3224,6 +3226,10 @@
 		"clearedDueDate": "清除了截止日期",
 		"setDueDate": "将截止日期设为 {{date}}",
 		"changedDueDate": "将截止日期从 {{from}} 改为 {{to}}",
+		"setCustomField": "将“{{field}}”设为“{{to}}”",
+		"changedCustomField": "将“{{field}}”从“{{from}}”改为“{{to}}”",
+		"clearedCustomField": "清除了“{{field}}”的值（原为“{{from}}”）",
+		"updatedCustomField": "更新了一个自定义字段",
 		"changedTitle": "将标题从 \"{{from}}\" 改为 \"{{to}}\"",
 		"moved": "将任务从 \"{{from}}\" 移动到 \"{{to}}\"",
 		"created": "创建了此任务",
@@ -3497,6 +3503,10 @@
 				"saving": "正在保存…",
 				"saveFailed": "更改保存失败",
 				"retrySave": "重试"
+			},
+			"description": {
+				"collapse": "收起",
+				"showMore": "显示更多"
 			}
 		},
 		"entity": {
@@ -3689,7 +3699,8 @@
 				"priority": "优先级",
 				"assignee": "负责人",
 				"dueDate": "截止日期",
-				"labels": "标签"
+				"labels": "标签",
+				"project": "Project"
 			},
 			"operators": {
 				"isAnyOf": "为以下任一",
@@ -3702,7 +3713,10 @@
 			},
 			"allCustomFieldValues": "所有值",
 			"noCustomFieldValues": "没有自定义字段的值",
-			"noValuesUsedYet": "还没有使用过任何值"
+			"noValuesUsedYet": "还没有使用过任何值",
+			"moreMembers_other": "{{count}} more people",
+			"quickFilterLabel": "Filter by assignee",
+			"unassigned": "Unassigned"
 		},
 		"calendar": {
 			"wrapTaskTitles": "任务标题换行显示",
@@ -4136,6 +4150,19 @@
 			"manage": "管理工作区",
 			"otherWorkspaces": "前往工作区",
 			"title": "工作区已归档"
+		},
+		"tasks": {
+			"empty": "No open tasks",
+			"emptyDescription": "Tasks from every project you can see in this workspace show up here.",
+			"emptyFiltered": "No tasks match the current filters.",
+			"loadError": "Tasks couldn't be loaded.",
+			"moveFailed": "The task could not be moved.",
+			"moveNotAvailable": "{{project}} has no \"{{column}}\" column. Open the task to change its status.",
+			"pageTitle": "Tasks",
+			"retry": "Retry",
+			"showCompleted": "Show completed tasks",
+			"allWorkspaces": "All workspaces",
+			"truncated": "Showing {{shown}} of {{total}} tasks. Narrow the filters to see the rest."
 		}
 	},
 	"team": {
@@ -4912,6 +4939,10 @@
 				"created": "创建了任务",
 				"descriptionChanged": "更新了描述",
 				"dueDateRemoved": "移除了截止日期",
+				"customFieldSet": "将“{{field}}”设为“{{to}}”",
+				"customFieldChanged": "将“{{field}}”从“{{from}}”改为“{{to}}”",
+				"customFieldCleared": "清除了“{{field}}”的值（原为“{{from}}”）",
+				"customFieldUpdated": "更新了一个自定义字段",
 				"dueDateSet": "将截止日期设为 {{date}}",
 				"priorityChanged": "将优先级从 {{from}} 改为 {{to}}",
 				"renamed": "将名称改为“{{title}}”",

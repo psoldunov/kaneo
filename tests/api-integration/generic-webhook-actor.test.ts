@@ -1,17 +1,15 @@
 import { beforeAll, beforeEach, expect, it, vi } from "vite-plus/test";
+import { plugins, post } from "./helpers/outgoing-webhooks";
 import db, { schema } from "../../apps/api/src/database";
 import { publishEvent } from "../../apps/api/src/events";
 import { drainEventWork } from "../../apps/api/src/events/pending";
-import { discordPlugin } from "../../apps/api/src/plugins/discord";
-import { genericWebhookPlugin } from "../../apps/api/src/plugins/generic-webhook";
-import { mattermostPlugin } from "../../apps/api/src/plugins/mattermost";
 import {
   initializeEventSubscriptions,
   registerPlugin,
 } from "../../apps/api/src/plugins/registry";
-import { slackPlugin } from "../../apps/api/src/plugins/slack";
-import { telegramPlugin } from "../../apps/api/src/plugins/telegram";
 import createTask from "../../apps/api/src/task/controllers/create-task";
+import updateTaskDueDate from "../../apps/api/src/task/controllers/update-task-due-date";
+import { sendDueDateReminder } from "../../apps/api/src/plugins/generic-webhook/events";
 import { resetTestDatabase } from "./helpers/database";
 import {
   createProjectFixture,
@@ -19,37 +17,6 @@ import {
 } from "./helpers/fixtures";
 import { addWorkspaceMember } from "./helpers/project-access/add-workspace-member";
 
-const post = vi.hoisted(() => ({
-  webhook: vi.fn(),
-  discord: vi.fn(),
-  mattermost: vi.fn(),
-  slack: vi.fn(),
-  telegram: vi.fn(),
-}));
-vi.mock("../../apps/api/src/plugins/generic-webhook/client", () => ({
-  postToGenericWebhook: post.webhook,
-}));
-vi.mock("../../apps/api/src/plugins/discord/client", () => ({
-  postToDiscord: post.discord,
-  sanitizeDiscordContent: (value: string) => value,
-}));
-vi.mock("../../apps/api/src/plugins/mattermost/client", () => ({
-  postToMattermost: post.mattermost,
-}));
-vi.mock("../../apps/api/src/plugins/slack/client", () => ({
-  postToSlack: post.slack,
-}));
-vi.mock("../../apps/api/src/plugins/telegram/client", () => ({
-  postToTelegram: post.telegram,
-}));
-
-const plugins = [
-  genericWebhookPlugin,
-  discordPlugin,
-  mattermostPlugin,
-  slackPlugin,
-  telegramPlugin,
-];
 beforeAll(() => {
   for (const plugin of plugins) registerPlugin(plugin);
   initializeEventSubscriptions();
@@ -73,7 +40,12 @@ async function fixture() {
       config: JSON.stringify(
         type === "telegram"
           ? { botToken: "00000000:" + "x".repeat(35), chatId: "test" }
-          : { webhookUrl: "https://example.com/hooks/kaneo" },
+          : {
+              webhookUrl: "https://example.com/hooks/kaneo",
+              ...(type === "generic-webhook" && {
+                events: { taskDueDateChanged: true, dueDateReminder: true },
+              }),
+            },
       ),
     })),
   );
@@ -119,6 +91,54 @@ async function expectActor(actor: { id: string; name: string } | null) {
     `<b>Triggered by:</b> ${name}`,
   );
 }
+
+it("includes the selected zones on due date edits and reminders", async () => {
+  const { projectId, creator } = await fixture();
+  const dueDate = new Date("2026-04-05T17:00:00Z");
+  const [task] = await db
+    .insert(schema.taskTable)
+    .values({
+      projectId,
+      title: "Check itinerary",
+      number: 1,
+      status: "to-do",
+      dueDate,
+      dueDateTimeZone: "UTC",
+    })
+    .returning();
+  await updateTaskDueDate({
+    id: task!.id,
+    currentUserId: creator.id,
+    dueDate,
+    dueDateTimeZone: "Asia/Bangkok",
+  });
+  await drainEventWork();
+  expect(post.webhook.mock.calls[0]?.[1]).toMatchObject({
+    event: "task.due_date_changed",
+    actor: { id: creator.id },
+    data: { oldDueDateTimeZone: "UTC", newDueDateTimeZone: "Asia/Bangkok" },
+  });
+  const hook = await db.query.integrationTable.findFirst({
+    where: (table, { eq }) => eq(table.type, "generic-webhook"),
+  });
+  await sendDueDateReminder(
+    JSON.parse(hook!.config),
+    task!.id,
+    projectId,
+    60,
+    dueDate,
+    "Asia/Bangkok",
+  );
+  expect(post.webhook.mock.calls[1]?.[1]).toMatchObject({
+    event: "task.due_date_reminder",
+    actor: { id: null, name: null },
+    data: {
+      dueDate: dueDate.toISOString(),
+      dueDateTimeZone: "Asia/Bangkok",
+      leadTimeMinutes: 60,
+    },
+  });
+});
 
 it.each([true, false])(
   "attributes task.created to the creator with assigned=%s",

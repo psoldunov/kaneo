@@ -5,9 +5,7 @@ import {
   desc,
   eq,
   getTableColumns,
-  gte,
   inArray,
-  lte,
   type SQL,
   type SQLWrapper,
   sql,
@@ -31,6 +29,9 @@ import {
   descriptionDeferred,
   projectDescriptionDeferred,
 } from "../description-pages";
+import { parseLinkMetadata } from "../parse-link-metadata";
+import { dueDateConditions, dueDateForQuery } from "../due-date-query";
+import { priorityRank } from "../priority-rank";
 import { subtaskIsCompleted } from "../task-is-completed";
 import { isSubtask } from "../is-subtask";
 import { getSubtaskCounts } from "../get-subtask-counts";
@@ -41,6 +42,7 @@ export type GetTasksOptions = {
   assigneeId?: string;
   dueAfter?: string;
   dueBefore?: string;
+  dueDateFilterTimeZone?: string;
   limit?: number;
   page?: number;
   relatedPage?: number;
@@ -56,22 +58,14 @@ export type GetTasksOptions = {
   status?: string;
 };
 
-const priorityCaseExpr = sql<number>`CASE
-  WHEN ${taskTable.priority} = 'urgent' THEN 4
-  WHEN ${taskTable.priority} = 'high' THEN 3
-  WHEN ${taskTable.priority} = 'medium' THEN 2
-  WHEN ${taskTable.priority} = 'low' THEN 1
-  ELSE 0
-END`;
-
-function sortValue(sortBy: GetTasksOptions["sortBy"]): SQLWrapper {
-  switch (sortBy) {
+function sortValue(options: GetTasksOptions): SQLWrapper {
+  switch (options.sortBy) {
     case "createdAt":
       return taskTable.createdAt;
     case "priority":
-      return priorityCaseExpr;
+      return priorityRank;
     case "dueDate":
-      return taskTable.dueDate;
+      return dueDateForQuery(options.dueDateFilterTimeZone);
     case "title":
       return taskTable.title;
     case "number":
@@ -79,12 +73,6 @@ function sortValue(sortBy: GetTasksOptions["sortBy"]): SQLWrapper {
     default:
       return taskTable.position;
   }
-}
-function buildOrderBy(
-  sortBy: GetTasksOptions["sortBy"],
-  sortOrder: GetTasksOptions["sortOrder"],
-): SQL {
-  return (sortOrder === "desc" ? desc : asc)(sortValue(sortBy));
 }
 
 function boardRevision(
@@ -135,13 +123,13 @@ async function getTasksPage(
     conditions.push(eq(taskTable.userId, options.assigneeId));
   }
 
-  if (options.dueBefore) {
-    conditions.push(lte(taskTable.dueDate, new Date(options.dueBefore)));
-  }
-
-  if (options.dueAfter) {
-    conditions.push(gte(taskTable.dueDate, new Date(options.dueAfter)));
-  }
+  conditions.push(
+    ...dueDateConditions(
+      options.dueAfter ? new Date(options.dueAfter) : undefined,
+      options.dueBefore ? new Date(options.dueBefore) : undefined,
+      options.dueDateFilterTimeZone,
+    ),
+  );
 
   const whereClause = and(...conditions);
   const page = options.page && options.page > 0 ? options.page : 1;
@@ -152,17 +140,15 @@ async function getTasksPage(
   const relatedPageSize = 100;
   const relatedOffset = (relatedPage - 1) * relatedPageSize;
 
-  const orderByClause = buildOrderBy(
-    options.sortBy ?? "position",
-    options.sortOrder ?? "asc",
-  );
+  const sort = sortValue(options);
+  const orderByClause = (options.sortOrder === "desc" ? desc : asc)(sort);
 
   const taskCountQuery = db
     .select({
       count: sql<number>`count(*)`,
       revision: boardRevision(options.publicOnly, [
         taskTable.id,
-        sortValue(options.sortBy),
+        sort,
         taskTable.status,
         // Row versions detect content edits without hashing large descriptions.
         sql`${taskTable}.xmin::text`,
@@ -211,6 +197,7 @@ async function getTasksPage(
     priority: taskTable.priority,
     startDate: taskTable.startDate,
     dueDate: taskTable.dueDate,
+    dueDateTimeZone: taskTable.dueDateTimeZone,
     recurrence: taskTable.recurrence,
     position: taskTable.position,
     createdAt: taskTable.createdAt,
@@ -318,7 +305,7 @@ async function getTasksPage(
     }
     const link = {
       ...externalLink,
-      metadata: parseMetadata(externalLink.metadata),
+      metadata: parseLinkMetadata(externalLink.metadata),
     };
     taskExternalLinksMap
       .get(externalLink.taskId)
@@ -532,18 +519,6 @@ async function getTasksPage(
       ),
     },
   };
-}
-
-function parseMetadata(raw: string | null): Record<string, unknown> | null {
-  if (!raw) return null;
-  try {
-    const value: unknown = JSON.parse(raw);
-    return value !== null && typeof value === "object" && !Array.isArray(value)
-      ? (value as Record<string, unknown>)
-      : null;
-  } catch {
-    return null;
-  }
 }
 
 export default function getTasks(
