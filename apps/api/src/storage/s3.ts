@@ -110,12 +110,12 @@ function env(name: string) {
   return process.env[name]?.trim() || "";
 }
 
-export function parseBoolean(value: string | undefined, fallback: boolean) {
+function parseBoolean(value: string | undefined, fallback: boolean) {
   if (value === undefined || value.trim() === "") return fallback;
   return value.trim().toLowerCase() === "true";
 }
 
-export function parsePositiveInt(value: string | undefined, fallback: number) {
+function parsePositiveInt(value: string | undefined, fallback: number) {
   const parsed = Number.parseInt(value?.trim() || "", 10);
   if (!Number.isFinite(parsed) || parsed <= 0) return fallback;
   return parsed;
@@ -133,7 +133,7 @@ export function parsePositiveInt(value: string | undefined, fallback: number) {
  * Throws when exactly one of the two is set, since that is almost always a
  * misconfiguration rather than an intentional fallback.
  */
-export function resolveS3Credentials(
+function resolveS3Credentials(
   accessKeyId: string,
   secretAccessKey: string,
 ): { accessKeyId: string; secretAccessKey: string } | undefined {
@@ -162,7 +162,7 @@ function storageSecret(name: string) {
   }
 }
 
-function getStorageConfig(): StorageConfig {
+export function getStorageConfig(): StorageConfig {
   const endpoint = env("S3_ENDPOINT");
   const bucket = env("S3_BUCKET");
   if (!endpoint || !bucket) {
@@ -246,7 +246,7 @@ function getClient(config: StorageConfig) {
   return client;
 }
 
-export function sanitizePathSegment(value: string) {
+function sanitizePathSegment(value: string) {
   return (
     value
       .toLowerCase()
@@ -256,7 +256,7 @@ export function sanitizePathSegment(value: string) {
   );
 }
 
-export function getFileExtension(filename: string) {
+function getFileExtension(filename: string) {
   const normalized = filename.trim();
   const extension = normalized.includes(".")
     ? normalized.split(".").pop() || ""
@@ -265,7 +265,7 @@ export function getFileExtension(filename: string) {
   return sanitizePathSegment(extension).slice(0, 12);
 }
 
-export function buildObjectKeyPrefix(
+function buildObjectKeyPrefix(
   context: Omit<TaskImageUploadContext, "filename" | "contentType">,
 ) {
   const surfaceFolder =
@@ -289,7 +289,7 @@ export function buildObjectKeyPrefix(
   ].join("/");
 }
 
-export function buildObjectKey(context: TaskImageUploadContext) {
+function buildObjectKey(context: TaskImageUploadContext) {
   const extension = getFileExtension(context.filename);
   const objectKeyPrefix = buildObjectKeyPrefix(context);
   const timestamp = Date.now();
@@ -306,7 +306,7 @@ export function buildObjectKey(context: TaskImageUploadContext) {
   return `${objectKeyPrefix}/${fileName}`;
 }
 
-export function buildProjectBackgroundObjectKey(
+function buildProjectBackgroundObjectKey(
   context: Pick<ProjectBackgroundUploadContext, "workspaceId" | "projectId">,
 ) {
   const objectKeyPrefix = buildProjectBackgroundObjectKeyPrefix(context);
@@ -320,7 +320,7 @@ export function buildProjectBackgroundObjectKey(
   };
 }
 
-export function buildProjectBackgroundObjectKeyPrefix(
+function buildProjectBackgroundObjectKeyPrefix(
   context: Pick<ProjectBackgroundUploadContext, "workspaceId" | "projectId">,
 ) {
   return [
@@ -332,7 +332,7 @@ export function buildProjectBackgroundObjectKeyPrefix(
   ].join("/");
 }
 
-export function applyKeyPrefix(prefix: string, key: string) {
+function applyKeyPrefix(prefix: string, key: string) {
   if (!prefix) return key;
   const trimmed = prefix.replace(/\/+$/, "");
   return `${trimmed}/${key}`;
@@ -540,10 +540,6 @@ export async function verifyTaskAssetUpload(
     );
   }
   return { size, contentType: object.ContentType };
-}
-
-export function assertStorageConfigured() {
-  return getStorageConfig();
 }
 
 export function isStorageConfigured() {

@@ -367,7 +367,7 @@ export const assignedTasksSchema = z
   })
   .openapi("AssignedTasks");
 
-export const workspaceBoardTaskSchema = boardTaskSchema
+const workspaceBoardTaskSchema = boardTaskSchema
   .extend({
     projectSlug: z.string(),
     projectName: z.string(),
