@@ -414,7 +414,10 @@ export async function createPrivateObjectDownloadUrl(
     }),
     { expiresIn: config.presignTtlSeconds, signingDate },
   );
-  return { url, expiresAt };
+  return {
+    url: withPresignedUrlOrigin(url, config.presignedUrlOrigin),
+    expiresAt,
+  };
 }
 
 export async function createTaskImageUploadUrl(
