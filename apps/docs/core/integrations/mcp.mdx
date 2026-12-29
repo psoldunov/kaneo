@@ -135,7 +135,7 @@ or `null` to clear the value. Dates use `YYYY-MM-DD`.
 ## Task attachments
 
 1. Call `prepare_task_attachment_upload` with the filename, MIME type and exact byte length. New uploads go in a comment by default. Choose `placement: "description"` to append to the task description.
-2. Send the raw file to the returned `url` with `method: "PUT"`, the returned headers and the exact `Content-Length`. The client transferring the file must be able to reach the instance's `S3_ENDPOINT`.
+2. Send the raw file to the returned `url` with `method: "PUT"`, the returned headers and the exact `Content-Length`. The client transferring the file must be able to reach the instance's `S3_ENDPOINT`, or its `S3_PRESIGNED_URL_ORIGIN` when that is set.
 3. Call `finalize_task_attachment_upload` with the returned key, the same file metadata and placement, and optional text for a comment. If verification is in progress, retry with the same finalize input. Discard the PUT URL after success.
 
 To replace a file, pass its `attachmentId` to prepare and finalize and omit placement and text. Replacement keeps the attachment ID, its stable URL and existing card labels. List and download report the latest filename, type and size. The stable URL can serve cached bytes for up to 120 seconds for private assets and 300 seconds for public assets.

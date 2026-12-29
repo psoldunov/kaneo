@@ -298,6 +298,21 @@ describe("S3 helpers", () => {
     }
   });
 
+  it("hands out download URLs on S3_PRESIGNED_URL_ORIGIN with the signed path and query", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 0, 2, 3, 4, 5));
+    const direct = await createPrivateObjectDownloadUrl("a.png", "a.png");
+    expect(direct.url).toMatch(
+      /^https:\/\/storage\.example\.test\/kaneo\/a\.png\?.*X-Amz-Signature=/,
+    );
+
+    vi.stubEnv("S3_PRESIGNED_URL_ORIGIN", "https://kaneo.example.test/");
+    const proxied = await createPrivateObjectDownloadUrl("a.png", "a.png");
+
+    expect(proxied.url).toBe(
+      direct.url.replace("//storage.example.test/", "//kaneo.example.test/"),
+    );
+  });
+
   it("refuses uploads, but keeps storage configured, when S3_PRESIGNED_URL_ORIGIN has a path", async () => {
     vi.stubEnv("S3_PRESIGNED_URL_ORIGIN", "https://kaneo.example.test/uploads");
 
