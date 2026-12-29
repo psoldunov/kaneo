@@ -61,7 +61,7 @@ const validDateFilter = z
   );
 
 // Required object of optional filters: a RouteParameter cannot itself be optional.
-export const listTasksQuery = z.object({
+export const publicBoardQuery = z.object({
   status: z.string().optional(),
   priority: z.string().optional(),
   assigneeId: z.string().optional(),
@@ -76,6 +76,20 @@ export const listTasksQuery = z.object({
   dueBefore: validDateFilter.optional(),
   dueAfter: validDateFilter.optional(),
   dueDateFilterTimeZone,
+});
+
+export const listTasksQuery = publicBoardQuery.extend({
+  includeDescriptions: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .optional()
+    .openapi({
+      type: "string",
+      enum: ["true", "false"],
+      default: "true",
+      description:
+        "Set to false to return null for all task descriptions and mark nonempty ones with descriptionDeferred=true. The project description is unchanged.",
+    }),
 });
 
 export const expectedColumnSchema = z.object({
