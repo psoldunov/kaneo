@@ -26,7 +26,7 @@ The browser, the Kaneo API, and any agent that uses the [MCP attachment tools](/
 
 The exception is [`S3_PRESIGNED_URL_ORIGIN`](/core/installation/environment-variables#object-storage): it points signed upload and download URLs at a same-origin reverse proxy that forwards them to `S3_ENDPOINT` with the signed `Host`. Browsers and MCP agents then never reach the storage endpoint, and only the Kaneo API needs to. The proxy must allow `PUT` for uploads and `GET` for MCP downloads.
 
-The storage bucket stays private. Kaneo checks access and serves files through its own API. Images appear inline; PDFs, ZIPs, and other files appear as attachments.
+The storage bucket stays private. Kaneo checks access and serves files through its own API. Images appear inline, and MP4 and WebM videos play in the task when the browser supports their codec. PDFs, ZIPs, and other files appear as attachments.
 
 ## Required configuration
 

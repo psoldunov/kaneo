@@ -4,7 +4,7 @@ import { registerTools, type ToolRegistrar } from "./register.js";
 const taskId = "task 1";
 const attachmentId = "asset/1";
 const file = { filename: "notes.txt", contentType: "text/plain", size: 12 };
-const key = "task/comment/embed/notes.txt";
+const key = "task/comments/notes.txt";
 const expiresAt = "2026-12-17T00:05:00.000Z";
 const url = "https://storage.example/notes.txt?signature=temporary";
 const headers = { "Content-Type": file.contentType };
@@ -65,7 +65,7 @@ describe("task attachment tools", () => {
       args: { taskId, ...file },
       path: "/api/task/image-upload/task%201",
       method: "PUT",
-      body: { ...file, surface: "comment", embed: true },
+      body: { ...file, surface: "comment" },
       response: upload,
       result: { key, method: "PUT", url, headers, expiresAt },
     },
@@ -86,6 +86,24 @@ describe("task attachment tools", () => {
       body: { ...file, key, placement: "comment", text: "See notes." },
       response: { attachment, commentId: "comment-1" },
       result: { attachment, commentId: "comment-1" },
+    },
+    {
+      tool: "prepare_task_attachment_upload",
+      args: { taskId, ...file, placement: "description" },
+      path: "/api/task/image-upload/task%201",
+      method: "PUT",
+      body: { ...file, surface: "description" },
+      response: upload,
+      result: { key, method: "PUT", url, headers, expiresAt },
+    },
+    {
+      tool: "finalize_task_attachment_upload",
+      args: { taskId, ...file, key, placement: "description" },
+      path: "/api/task-attachment/task%201",
+      method: "POST",
+      body: { ...file, key, placement: "description" },
+      response: { attachment },
+      result: { attachment },
     },
     {
       tool: "finalize_task_attachment_upload",

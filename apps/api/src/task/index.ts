@@ -83,8 +83,8 @@ import {
   descriptionPageQuery,
   duplicateTaskBody,
   finalizeImageUploadBody,
+  imageUploadBody,
   stagedImageUploadBody,
-  taskImageUploadBody,
   finalizeStagedImageUploadBody,
   importTasksBody,
   listTasksQuery,
@@ -783,7 +783,7 @@ const createTaskImageUploadRoute = createRoute({
     params: taskParam,
     body: {
       required: true,
-      content: { "application/json": { schema: taskImageUploadBody } },
+      content: { "application/json": { schema: imageUploadBody } },
     },
   },
   responses: {
@@ -827,7 +827,7 @@ const finalizeTaskImageUploadRoute = createRoute({
       "No access to the project, or missing task:update permission",
     ),
     404: errorResponse("Task not found"),
-    409: errorResponse("The key was retired, or the task changed projects"),
+    409: errorResponse("The upload was deleted, or the task changed projects"),
     503: errorResponse(
       "Storage is unavailable, or verification is in progress. Retry.",
     ),
@@ -1259,41 +1259,38 @@ const task = apiRouter<BaseVariables & { workspaceId: string }>()
   })
   .openapi(createTaskImageUploadRoute, async (c) => {
     const { id } = c.req.valid("param");
-    const { filename, contentType, size, surface, embed } = c.req.valid("json");
+    const { filename, contentType, size, surface } = c.req.valid("json");
 
     assertUploadAllowed(contentType, size);
 
-    const upload = await db.transaction(async (tx) => {
-      const scope = await lockTaskAttachmentScope(
-        tx,
-        {
-          taskId: id,
-          workspaceId: c.get("workspaceId"),
-          userId: c.get("userId"),
-        },
-        { action: "update", lock: "share" },
-      );
-      try {
-        return await createTaskImageUploadUrl({
-          ...scope,
-          surface,
-          embed,
-          filename,
-          contentType,
-          size,
-        });
-      } catch (error) {
-        throw new HTTPException(503, {
-          message:
-            error instanceof Error
-              ? error.message
-              : "Image uploads are not configured",
-        });
-      }
-    });
+    const access = {
+      taskId: id,
+      workspaceId: c.get("workspaceId"),
+      userId: c.get("userId"),
+    };
+    const scope = await db.transaction((tx) =>
+      lockTaskAttachmentScope(tx, access, { action: "update", lock: "share" }),
+    );
 
-    c.header("Cache-Control", "no-store");
-    return c.json(upload, 200);
+    try {
+      const upload = await createTaskImageUploadUrl({
+        ...scope,
+        surface,
+        filename,
+        contentType,
+        size,
+      });
+
+      c.header("Cache-Control", "no-store");
+      return c.json(upload, 200);
+    } catch (error) {
+      throw new HTTPException(503, {
+        message:
+          error instanceof Error
+            ? error.message
+            : "Image uploads are not configured",
+      });
+    }
   })
   .openapi(finalizeTaskImageUploadRoute, async (c) => {
     const { id } = c.req.valid("param");

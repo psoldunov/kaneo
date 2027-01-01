@@ -96,7 +96,7 @@ const prepareReplacementRoute = createRoute({
   tags: ["Task Attachments"],
   summary: "Create attachment replacement upload URL",
   description:
-    "Get a presigned URL for new bytes of an attachment. PUT them to it with the returned headers and an exact Content-Length, then call the replace route. An image can only be replaced by an image, and a file by a file.",
+    "Get a presigned URL for new bytes of an attachment. PUT them to it with the returned headers and an exact Content-Length, then call the replace route. An image can only be replaced by an image, a video by a video, and another file by another file.",
   middleware: [
     workspaceAccess.fromTask(),
     requireWorkspacePermission({ task: ["update"] }),
@@ -156,7 +156,7 @@ const finalizeRoute = createRoute({
   tags: ["Task Attachments"],
   summary: "Finalize and embed attachment",
   description:
-    "Record an upload prepared with embed=true and add it to a new comment or to the end of the description. Repeating the same request is safe and returns the attachment without adding it again.",
+    "Record an upload and add it to a new comment or to the end of the description. Repeating the same request is safe and returns the attachment without adding it again.",
   middleware: [
     workspaceAccess.fromTask(),
     requireWorkspacePermission({ task: ["update"] }),

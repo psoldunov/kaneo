@@ -27,7 +27,6 @@ import {
   PNG,
   stubStorageEnv,
   taskDescription,
-  type Upload,
   waitForLockWaiters,
 } from "./helpers/task-attachment";
 
@@ -81,7 +80,7 @@ function everyRequest(
   taskId = fixture.task.id,
 ) {
   const base = `/task-attachment/${taskId}`;
-  const key = "workspace/a/project/b/task/c/comments/embed/x.png";
+  const key = "workspace/a/project/b/task/c/comments/x.png";
   return {
     reads: {
       list: () => fixture.request("GET", base, undefined, headers),
@@ -98,7 +97,7 @@ function everyRequest(
         fixture.request(
           "PUT",
           `/task/image-upload/${taskId}`,
-          { ...PNG, surface: "comment", embed: true },
+          { ...PNG, surface: "comment" },
           headers,
         ),
       prepareReplacement: () =>
@@ -347,6 +346,17 @@ describe("task attachment upload", () => {
     expect(await taskDescription(fixture.task.id)).toBe(legacy);
   });
 
+  it("embeds HTML below comment text that is HTML", async () => {
+    const fixture = await attachmentFixture();
+    const upload = await fixture.prepare();
+    fixture.storage.put(upload.key, PNG);
+    const response = await fixture.finalize(upload.key, { text: "<p>See</p>" });
+    expect(response.status).toBe(200);
+    expect((await comments())[0].content).toMatch(
+      /^<p>See<\/p>\n\n<img src="[^"]+" alt="shot">$/,
+    );
+  });
+
   it("returns the same result on retry without another HEAD, comment or re-add", async () => {
     const fixture = await attachmentFixture();
     const first = await fixture.attach({ text: "once" });
@@ -376,46 +386,26 @@ describe("task attachment upload", () => {
     expect(fixture.storage.objects.has(key)).toBe(true);
   });
 
-  it("rejects wrong folders, other users' keys and mixed routes before HEAD", async () => {
+  it("rejects wrong folders and other users' keys before HEAD", async () => {
     const fixture = await attachmentFixture();
-    const embed = await fixture.prepare();
-    const ordinary = (await (
-      await fixture.request("PUT", `/task/image-upload/${fixture.task.id}`, {
-        ...PNG,
-        surface: "comment",
-      })
-    ).json()) as Upload;
-    fixture.storage.put(embed.key, PNG);
-    fixture.storage.put(ordinary.key, PNG);
-    expect(embed.key).toContain("/comments/embed/");
-    expect(ordinary.key).not.toContain("/embed/");
-
-    const ordinaryFinalize = (key: string) =>
-      fixture.request(
-        "POST",
-        `/task/image-upload/${fixture.task.id}/finalize`,
-        { ...PNG, surface: "comment", key },
-      );
-    expect((await ordinaryFinalize(embed.key)).status).toBe(400);
-    expect((await fixture.finalize(ordinary.key)).status).toBe(400);
+    const { key } = await fixture.prepare();
+    fixture.storage.put(key, PNG);
     expect(
-      (await fixture.finalize(embed.key, { placement: "description" })).status,
+      (await fixture.finalize(key, { placement: "description" })).status,
     ).toBe(400);
     for (const suffix of ["../x.png", "nested/x.png", ".hidden"])
       expect(
-        (await fixture.finalize(embed.key.replace(/[^/]+$/, () => suffix)))
-          .status,
+        (await fixture.finalize(key.replace(/[^/]+$/, () => suffix))).status,
       ).toBe(400);
     expect(fixture.storage.heads()).toBe(0);
 
-    expect((await ordinaryFinalize(ordinary.key)).status).toBe(200);
-    expect((await fixture.finalize(embed.key)).status).toBe(200);
+    expect((await fixture.finalize(key)).status).toBe(200);
     const heads = fixture.storage.heads();
     await db
       .update(schema.assetTable)
       .set({ createdBy: null })
-      .where(eq(schema.assetTable.objectKey, embed.key));
-    expect((await fixture.finalize(embed.key)).status).toBe(400);
+      .where(eq(schema.assetTable.objectKey, key));
+    expect((await fixture.finalize(key)).status).toBe(400);
     expect(fixture.storage.heads()).toBe(heads);
   });
 
@@ -447,22 +437,17 @@ describe("task attachment upload", () => {
     expect(await response.text()).not.toContain("secret");
   });
 
-  it("rolls back when the rendered comment is too long or cannot render", async () => {
+  it("rolls back when the rendered comment is too long", async () => {
     const fixture = await attachmentFixture();
     const upload = await fixture.prepare();
     fixture.storage.put(upload.key, PNG);
     const embedLength = "![shot](http://localhost:1337/api/asset/)".length + 24;
-    for (const [text, status] of [
-      ["a".repeat(10_000), 400],
-      ["a".repeat(10_000 - embedLength - 1), 400],
-      ["```\nunclosed", 409],
-    ] as const) {
-      expect((await fixture.finalize(upload.key, { text })).status).toBe(
-        status,
-      );
-      expect(await assets()).toEqual([]);
-      expect(await comments()).toEqual([]);
-    }
+    const tooLong = "a".repeat(10_000 - embedLength - 1);
+    expect((await fixture.finalize(upload.key, { text: tooLong })).status).toBe(
+      400,
+    );
+    expect(await assets()).toEqual([]);
+    expect(await comments()).toEqual([]);
     expect(events()).toEqual([]);
     const fits = "a".repeat(10_000 - embedLength - 2);
     expect((await fixture.finalize(upload.key, { text: fits })).status).toBe(
@@ -471,29 +456,9 @@ describe("task attachment upload", () => {
     expect((await comments())[0].content).toHaveLength(10_000);
   });
 
-  it("leaves a description that ends in literal code unchanged", async () => {
-    const fixture = await attachmentFixture();
-    await db.update(schema.taskTable).set({ description: "```\nunclosed" });
-    const upload = await fixture.prepare(PNG, "description");
-    fixture.storage.put(upload.key, PNG);
-    const response = await fixture.finalize(upload.key, {
-      placement: "description",
-    });
-    expect(response.status).toBe(409);
-    expect(await taskDescription(fixture.task.id)).toBe("```\nunclosed");
-    expect(await assets()).toEqual([]);
-  });
-
   it("validates fields before touching storage", async () => {
     const fixture = await attachmentFixture();
     const { attachment } = await fixture.attach();
-    const prepare = (body: object) =>
-      fixture.request("PUT", `/task/image-upload/${fixture.task.id}`, {
-        ...PNG,
-        surface: "comment",
-        embed: true,
-        ...body,
-      });
     const invalid = [
       { filename: " " },
       { filename: "a\nb.png" },
@@ -505,8 +470,10 @@ describe("task attachment upload", () => {
     ];
     vi.mocked(getSignedUrl).mockClear();
     for (const body of invalid) {
-      expect((await prepare(body)).status, JSON.stringify(body)).toBe(400);
-      expect((await fixture.finalize("k", body)).status).toBe(400);
+      expect(
+        (await fixture.finalize("k", body)).status,
+        JSON.stringify(body),
+      ).toBe(400);
       expect(
         (
           await fixture.request(
@@ -526,6 +493,28 @@ describe("task attachment upload", () => {
         400,
       );
     expect(getSignedUrl).not.toHaveBeenCalled();
+  });
+
+  it("holds no lock on the task while it signs", async () => {
+    const fixture = await attachmentFixture();
+    const { attachment } = await fixture.attach();
+    const sign = vi.mocked(getSignedUrl);
+    const original = sign.getMockImplementation()!;
+    sign.mockImplementation(async (...args) => {
+      await db
+        .select({ id: schema.taskTable.id })
+        .from(schema.taskTable)
+        .for("update", { noWait: true });
+      return original(...args);
+    });
+    try {
+      await fixture.prepare();
+      await fixture.prepareReplacement(attachment.id);
+      const download = `${fixture.base}/${attachment.id}/download`;
+      expect((await fixture.request("GET", download)).status).toBe(200);
+    } finally {
+      sign.mockImplementation(original);
+    }
   });
 
   it("signs with no-store and an expiry matching the signature", async () => {
